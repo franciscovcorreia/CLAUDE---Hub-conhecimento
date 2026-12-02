@@ -399,6 +399,7 @@ def recompute_visibility(conn, document_id: int | None = None) -> None:
         UPDATE segments SET visibility = CASE
             WHEN author_status='autorizado' AND COALESCE(author_kind,'pessoa')='grupo' THEN 'institucional'
             WHEN author_status='autorizado' THEN 'autorizado'
+            WHEN author_status='nao_autorizado' THEN 'oculto'
             WHEN kind IN {_BODY_KINDS_SQL} AND
                  (SELECT is_institutional FROM documents d WHERE d.id=segments.document_id)=1 THEN 'institucional'
             ELSE 'oculto' END {where}""", params)

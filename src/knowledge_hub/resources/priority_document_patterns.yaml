@@ -143,9 +143,14 @@ sinais_estruturais:
     minimo: 1
     regex: ['\bbor\s*\(\d{2}\)\s*\d+', '\bcom\s*\(\d{4}\)\s*\d+', '\bconsulta publica n\.?\s*o?\s*\d', '\b(?:ecc|cept) (?:decision|report|recommendation)\b']
 
-# Documentos que se parecem com contributos mas não o são (atas, presenças, agendas).
-# Se o título ou o nome do ficheiro corresponder, a sigla isolada fica «não confirmada» e o documento
-# não é considerado contributo autónomo, salvo contexto forte de contributo.
+# Documentos que se parecem com contributos mas não o são (atas, agendas, presenças, convocatórias).
+# Aplicadas ao título e ao nome do ficheiro (sem acentos e em minúsculas). Um documento penalizado fica
+# sempre «não confirmado» e nunca é considerado contributo autónomo, mesmo que mencione contributos;
+# pode ser confirmado manualmente se for exceção.
+#   inicio: o título ou o nome do ficheiro COMEÇA por estas expressões (evita penalizar, por exemplo,
+#           «Contributos GIN sobre a Agenda Digital»)
+#   regex:  expressões penalizadoras em qualquer posição
 penalizacoes:
-  regex: ['\bata\b', '\batas\b', '\bminutes\b', '\blista de presencas\b', '\bpresencas\b',
-          '\bordem de trabalhos\b', '\bagenda\b', '\bconvocatoria\b']
+  inicio: ['^(?:exemplo\s+)?(?:ata|atas|minutes|agenda|convocatoria|ordem de trabalhos|lista (?:de )?presencas|presencas)\b']
+  regex: ['\b(?:ata|atas|agenda|minutes|convocatoria) (?:da|de|do|das|dos|of the|for the) (?:reuniao|reunioes|meeting|sessao|plenario)\b',
+          '\blista (?:de )?presencas\b', '\bordem de trabalhos\b']

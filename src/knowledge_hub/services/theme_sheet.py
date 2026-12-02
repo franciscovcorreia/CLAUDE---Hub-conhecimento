@@ -48,7 +48,7 @@ class ThemeSheet:
 def build_theme_sheet(engine: SearchEngine, theme_id: str, limit: int = 500) -> ThemeSheet:
     tax = engine.taxonomy
     t = tax.by_id[theme_id]
-    res = engine.search(SearchQuery(themes=[theme_id], limit=limit, expand="nunca", audit=False))
+    res = exportable(engine.search(SearchQuery(themes=[theme_id], limit=limit, expand="nunca", audit=False)))
     sheet = ThemeSheet(theme_id, t["label"], t.get("definition", ""), t.get("concepts", []),
                        [tax.label(x) for x in t.get("related", [])])
     sheet.contributions = res
@@ -100,9 +100,16 @@ def sheet_to_html(sheet: ThemeSheet) -> str:
 </body></html>"""
 
 
+def exportable(results: list[SearchResult]) -> list[SearchResult]:
+    """Decisão D2: as exportações só incluem conteúdo de autores autorizados ou institucional, mesmo que o
+    utilizador tenha optado por ver no ecrã conteúdo de autoria não autorizada ou desconhecida."""
+    return [r for r in results if r.visibility in ("autorizado", "institucional")]
+
+
 def results_to_csv(results: list[SearchResult], path: str) -> int:
-    """Exporta resultados (já filtrados pelas regras de autoria) para CSV compatível com o Excel."""
+    """Exporta resultados para CSV compatível com o Excel (só conteúdo exportável; ver exportable)."""
     import csv
+    results = exportable(results)
     with open(path, "w", newline="", encoding="utf-8-sig") as fh:
         w = csv.writer(fh, delimiter=";")
         w.writerow(["Citação", "Autor", "Tipo de autoria", "Data", "Data do documento", "Documento", "Localização",

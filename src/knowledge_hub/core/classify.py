@@ -118,7 +118,9 @@ class Classifier:
         self.strong_struct = float(lim.get("estrutura_forte", 3))
         self.signals = [(str(x.get("nome", "")), float(x.get("peso", 1)), int(x.get("minimo", 1)),
                          [re.compile(r) for r in x.get("regex") or []]) for x in patterns.get("sinais_estruturais") or []]
-        self.penalties = [re.compile(r) for r in (patterns.get("penalizacoes") or {}).get("regex") or []]
+        pen = patterns.get("penalizacoes") or {}
+        self.penalties = [re.compile(r) for r in pen.get("regex") or []]
+        self.penalties_start = [re.compile(r) for r in pen.get("inicio") or []]
         self.groups: list[_Group] = []
         for g in patterns.get("grupos") or []:
             pats = [re.compile(_B + p + _E) for p in g.get("expressoes") or []]
@@ -202,8 +204,9 @@ class Classifier:
                 struct_score += weight
                 evidence.append({"zona": "estrutura do documento", "tipo": "estrutura", "valor": name,
                                  "excerto": f"{n} ocorrência(s)"})
-        penalised = any(p.search(fold(" ".join((_filename_text(filename), title or ""))))
-                        for p in self.penalties)
+        names = [fold(_filename_text(filename)).strip(), fold(title or "").strip()]
+        penalised = any(p.search(n) for p in self.penalties for n in names if n) or \
+            any(p.search(n) for p in self.penalties_start for n in names if n)
         if penalised:
             evidence.append({"zona": "título/nome do ficheiro", "tipo": "penalização",
                              "valor": "ata, presenças ou agenda", "excerto": title or filename})
@@ -226,7 +229,7 @@ class Classifier:
             in_strong = bool(group_strong.get(g.label))
             if is_email:
                 cand = POSSIVEL if ctx_any else NAO_CONFIRMADA
-            elif penalised and not strong_ctx:
+            elif penalised:  # atas, agendas, presenças: nunca contributos (decisão da auditoria 0.3.0)
                 cand = NAO_CONFIRMADA
             elif g.ambiguous:
                 cand = PROVAVEL if (in_strong and strong_ctx) else (POSSIVEL if ctx_any else NAO_CONFIRMADA)

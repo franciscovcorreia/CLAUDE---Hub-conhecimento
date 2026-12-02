@@ -304,8 +304,11 @@ class SearchPage(Page):
         if path:
             n = results_to_csv(getattr(self, "last_results", []), path)
             from .common import info
-            info(self, "Exportar", f"{n} resultado(s) exportado(s) para:\n{path}\n\nSó inclui conteúdo visível "
-                                   "pelas regras de autoria.")
+            total = len(getattr(self, "last_results", []))
+            info(self, "Exportar", f"{n} resultado(s) exportado(s) para:\n{path}\n\nAs exportações só incluem "
+                                   "contributos de autores autorizados e documentos institucionais"
+                                   + (f" ({total - n} resultado(s) de autoria não autorizada ou desconhecida "
+                                      "não foram exportados)." if total > n else "."))
 
     def open_detail_window(self):
         if self.current is not None:

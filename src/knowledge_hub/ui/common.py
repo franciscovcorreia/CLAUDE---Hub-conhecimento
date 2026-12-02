@@ -29,12 +29,18 @@ class AppContext(QObject):
         self.conn: sqlite3.Connection = db.connect(config.db_path)
         self.library = Library(self.conn)
         self.service = IndexService(config)
+        # aplica as regras de visibilidade em vigor a índices criados por versões anteriores (sem reler ficheiros)
+        from ..indexing.service import recompute_visibility
+        from ..storage.db import transaction
+        with transaction(self.conn):
+            recompute_visibility(self.conn)
         self.reload()
 
     def reload(self):
         self.authors = self.config.load_authors()
         self.taxonomy = Taxonomy(self.config.load_taxonomy())
-        self.engine = SearchEngine(self.conn, self.taxonomy, {a["id"]: a for a in self.authors})
+        self.engine = SearchEngine(self.conn, self.taxonomy, {a["id"]: a for a in self.authors},
+                                   record_history=self.config.settings.record_search_history)
 
 
 def page_header(title: str, hint: str = "") -> QWidget:

@@ -74,9 +74,11 @@ class Settings:
     backup_before_indexing: bool = True
     backups_to_keep: int = 5
     block_network: bool = True
-    allow_middle_names: bool = True
+    allow_middle_names: bool = False  # D3: só nomes e variantes expressamente configurados
+    record_search_history: bool = False  # D4: o texto das pesquisas não é guardado por defeito
     generic_author_names: list[str] = field(default_factory=lambda: list(DEFAULT_GENERIC_AUTHORS))
     font_point_size: int = 11
+    settings_version: int = 2
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Settings":
@@ -202,7 +204,17 @@ class Config:
     def load_settings(self) -> Settings:
         if self.settings_path.exists():
             try:
-                return Settings.from_dict(json.loads(self.settings_path.read_text("utf-8")))
+                data = json.loads(self.settings_path.read_text("utf-8"))
+                if int(data.get("settings_version", 1)) < 2:
+                    # Versão 0.3.x: as decisões D3 e D4 mudaram os valores por defeito. Os valores antigos eram
+                    # os por defeito (não escolhas do utilizador), por isso passam aos novos valores seguros.
+                    data["allow_middle_names"] = False
+                    data["record_search_history"] = False
+                    data["settings_version"] = 2
+                    s = Settings.from_dict(data)
+                    _atomic_write(self.settings_path, json.dumps(asdict(s), ensure_ascii=False, indent=2))
+                    return s
+                return Settings.from_dict(data)
             except (OSError, ValueError, TypeError):
                 pass
         return Settings()

@@ -327,8 +327,9 @@ def _combine(exprs: list[str], negs: list[str]) -> str:
 
 class SearchEngine:
     def __init__(self, conn: sqlite3.Connection, taxonomy: Taxonomy | None = None,
-                 authors: dict[str, dict] | None = None):
+                 authors: dict[str, dict] | None = None, record_history: bool = False):
         self.conn = conn
+        self.record_history = record_history  # D4: desligado por defeito
         self.taxonomy = taxonomy
         self.authors = authors or {}
 
@@ -423,7 +424,7 @@ class SearchEngine:
                     expanded += lvl2
                     strategy.append({"nivel": "relacao", "termos": self._last_expansion_terms,
                                      "documentos": len({r.document_id for r in lvl2})})
-        if q.audit:
+        if q.audit and self.record_history:
             self._audit(q, strategy, len(results), len(expanded))
         self.last_strategy = strategy
         return (results + expanded)[:q.limit]
@@ -725,6 +726,16 @@ class SearchEngine:
         return self.conn.execute(
             "SELECT id, kind, text, author_raw, author_status, visibility, date FROM segments "
             "WHERE (id=? OR parent_id=?) AND document_id=? ORDER BY date, id", (root, root, r["document_id"])).fetchall()
+
+
+def clear_search_history(conn: sqlite3.Connection) -> int:
+    """Elimina o histórico local de pesquisas. Devolve o número de registos eliminados."""
+    n = conn.execute("DELETE FROM search_audit").rowcount
+    try:
+        conn.execute("VACUUM")  # remove também o texto das páginas libertadas do ficheiro
+    except sqlite3.Error:
+        pass
+    return n
 
 
 def _ph(items) -> str:

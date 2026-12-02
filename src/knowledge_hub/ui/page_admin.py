@@ -156,7 +156,12 @@ class InstitutionalPage(Page):
         out = []
         for r in rows:
             name = r["attachment_name"] or os.path.basename(r["path"] or "")
-            author = r["meta_author"] if r["author_status"] == "autorizado" else "Autoria individual não identificada"
+            if r["author_status"] == "autorizado":
+                author = r["meta_author"]
+            elif r["author_status"] == "nao_autorizado":
+                author = "Autor individual não autorizado (excluído da pesquisa normal)"
+            else:
+                author = "Autoria individual não identificada"
             out.append([name + (f" · {r['title']}" if r["title"] else ""), "/".join(json.loads(r["labels"] or "[]")),
                         DOC_KIND_LABELS.get(r["doc_kind"] or "", ""),
                         CONFIDENCE_LABELS.get(r["class_confidence"] or "", r["class_confidence"] or ""),
@@ -674,7 +679,8 @@ class SettingsPage(Page):
         self.attach = QCheckBox("Indexar anexos de mensagens de correio")
         self.attach.setChecked(s.index_email_attachments)
         form.addRow("E-mail:", self.attach)
-        self.middle = QCheckBox("Aceitar nomes com apelidos intermédios (ex.: «Nome X Apelido» para «Nome Apelido»)")
+        self.middle = QCheckBox("Aceitar nomes com apelidos intermédios (ex.: «Nome X Apelido» para «Nome Apelido»). "
+                                "Não recomendado: pode atribuir contributos a homónimos")
         self.middle.setChecked(s.allow_middle_names)
         form.addRow("Autores:", self.middle)
         self.backup = QCheckBox("Criar cópia de segurança antes de cada indexação")
@@ -699,6 +705,17 @@ class SettingsPage(Page):
                            else "Estado atual: bloqueio inativo nesta sessão.")
         net_state.setObjectName("Muted")
         form.addRow("", net_state)
+        self.history = QCheckBox("Guardar o histórico de pesquisas neste computador (desligado por defeito)")
+        self.history.setChecked(s.record_search_history)
+        self.history.setToolTip("Quando ligado, o texto de cada pesquisa e a estratégia usada ficam na base de dados "
+                                "local, para auditoria. Nunca é enviado para fora do computador.")
+        b_hist = QPushButton("Eliminar histórico de pesquisas")
+        b_hist.clicked.connect(self.clear_history)
+        hh = QHBoxLayout()
+        hh.addWidget(self.history)
+        hh.addWidget(b_hist)
+        hh.addStretch(1)
+        form.addRow("Histórico:", hh)
         b_cfg = QPushButton("Abrir pasta de configuração (ficheiros YAML)")
         b_cfg.clicked.connect(lambda: open_path(str(ctx.config.config_dir)))
         form.addRow("Configuração:", b_cfg)
@@ -708,6 +725,12 @@ class SettingsPage(Page):
         b.clicked.connect(self.save)
         self.root.addLayout(row_layout(b))
         self.root.addStretch(1)
+
+    def clear_history(self):
+        from ..search.engine import clear_search_history
+        if ask(self, "Histórico de pesquisas", "Eliminar todo o histórico de pesquisas guardado neste computador?"):
+            n = clear_search_history(self.ctx.conn)
+            info(self, "Histórico de pesquisas", f"{n} registo(s) eliminado(s).")
 
     def save(self):
         s: Settings = self.ctx.config.settings
@@ -724,6 +747,8 @@ class SettingsPage(Page):
         s.allow_middle_names = self.middle.isChecked()
         s.backup_before_indexing = self.backup.isChecked()
         s.backups_to_keep = self.keep.value()
+        s.record_search_history = self.history.isChecked()
+        self.ctx.engine.record_history = s.record_search_history
         changed_net = s.block_network != self.net.isChecked()
         s.block_network = self.net.isChecked()
         if changed_net and not s.block_network and not ask(

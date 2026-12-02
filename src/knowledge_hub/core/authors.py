@@ -47,7 +47,7 @@ UNKNOWN = AuthorMatch(DESCONHECIDO)
 
 class AuthorRegistry:
     def __init__(self, authors: list[dict], generic_names: list[str] | None = None,
-                 allow_middle_names: bool = True):
+                 allow_middle_names: bool = False):
         self.authors = {a["id"]: a for a in authors}
         self.allow_middle_names = allow_middle_names
         self.generic = {name_key(g) for g in (generic_names or [])}

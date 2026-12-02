@@ -1,4 +1,80 @@
-# Auditoria técnica da versão 0.3.0 (etapa 1: inspeção, testes e diagnóstico)
+# Auditoria técnica da versão 0.3.0
+
+## Etapa 2: lote 1 de correções (decisões D1 a D5)
+
+Estado: implementado e testado localmente; **por gravar (sem commit)** até avaliação do utilizador.
+A aplicação **não está aprovada** para documentos reais.
+
+### Decisões do utilizador
+
+| N.º | Decisão |
+|---|---|
+| D1 | Autor individual conhecido e não autorizado: excluído dos resultados normais, mesmo em documentos GIN/GIM/CIG, em toda a aplicação. Só a autoria verdadeiramente desconhecida pode surgir na categoria institucional. |
+| D2 | Exportações nunca incluem autoria não autorizada ou desconhecida, mesmo com a opção de a ver no ecrã. Exportação de auditoria: não implementar nesta fase. |
+| D3 | Nomes intermédios desligados por defeito; só nomes, variantes e iniciais configurados no YAML. |
+| D4 | Histórico de pesquisas desligado por defeito; opção explícita nas Definições e botão para o eliminar. |
+| D5 | Publicação autorizada do ramo 0.3.0, do ramo de referência e da etiqueta `v0.2.0` (sem merge nem release). |
+| Nota | «DGII-GIN» é por vezes usado nos comentários de Paulo Serra; continua tratado como identificação de grupo e **nunca** é atribuído automaticamente a uma pessoa (coerente com D3). |
+
+### Publicação (D5)
+
+| Item | Resultado |
+|---|---|
+| Etiqueta `v0.2.0` | confirmada a apontar para `22e4e09` (0.2.0 validada: GitHub Actions com sucesso); não alterada |
+| Ficheiros de auditoria | verificados (sem endereços reais, caminhos pessoais, credenciais ou dados confidenciais); gravados no commit `16809c3` |
+| Ramo `claude/dreamy-rubin-m7usrg` (0.3.0 + auditoria) | publicado sem forçar; histórico preservado |
+| Ramo `referencia/v0.2.0` | publicado (aponta para `22e4e09`) |
+| Etiqueta `v0.2.0` no GitHub | **não publicada**: o intermediário de rede desta sessão corta o envio de etiquetas («unexpected disconnect»). A referência está preservada pelo ramo `referencia/v0.2.0` e pela etiqueta local. |
+| GitHub Actions da 0.3.0 (execução 46980722623, commit `16809c3`) | **Windows: 144 aprovados, 3 ignorados** (2 exigem LibreOffice; 1 de ligações simbólicas, substituído pelo teste de junções, que passou); Linux: 144 aprovados, 3 ignorados; executável construído, **arrancou sem ecrã e criou a base de dados**; instalador e ZIP portátil gerados (artefacto de 232 MB, ainda com a PyMuPDF 2.2). O lote 1 ainda não foi testado em Windows (não publicado). |
+
+### Correções e testes de regressão (`tests/test_lote1.py`, 19 testes)
+
+Antes das correções, 13 dos testes falhavam com o código 0.3.0, o que confirma que reproduzem os problemas.
+
+| Problema (gravidade) | Correção | Testes de regressão | Antes → depois |
+|---|---|---|---|
+| GIN de autor não autorizado visível como «autoria não identificada» (Crítico) | Regra de visibilidade: autor individual conhecido e não autorizado → sempre oculto; aplicada na indexação, ao reaplicar autores, nas decisões manuais e ao arrancar a aplicação (índices antigos) | pesquisa, pesquisa por documento, fichas, relações, análise de documento novo, painel, índice antigo | visível → excluído em todas as funcionalidades |
+| Exportação com autores não autorizados (Decisão D2) | `exportable()`: CSV e fichas só com conteúdo autorizado ou institucional; mensagem indica quantos ficaram de fora | exportação com a opção «incluir» ativa | autor não autorizado no CSV → ausente |
+| Nomes intermédios ativos (Médio, D3) | desligados por defeito; definições antigas migradas | «Carlos da Costa», «Francisco Vieira Correia» | associados → não associados |
+| Texto das pesquisas guardado (D4) | histórico desligado por defeito; opção e eliminação nas Definições; nunca registado nos ficheiros de registo | sem registos por defeito; ativar e eliminar; registos técnicos sem o texto | guardado → não guardado |
+| Agendas e atas como contributos (Alto) | penalização sempre aplicada; títulos/nomes que começam por Ata, Agenda, Convocatória, Lista de presenças ou que contêm «ata da reunião», «ordem de trabalhos»; «Agenda Digital» não é afetada | 4 falsos positivos e 2 títulos legítimos | forte/provável → não confirmada; legítimos mantêm «forte» |
+| Correio sem indicação de codificação (Médio) | corpo e cabeçalhos descodificados a partir dos bytes (codificação declarada, UTF-8, cp1252) | UTF-8 e cp1252 sem `charset` | «sat\ufffd\ufffdlites» → «satélites» |
+| ONNX Runtime e outros componentes instalados sem uso (Médio) | `pymupdf>=1.24,<2` (1.28.2, sem dependências); removidos ONNX Runtime, numpy, networkx, psutil, pymupdf4llm | metadados da dependência e versões fixadas | instalados → ausentes; OCR e PDF verificados com 1.28.2 |
+
+### Resultados depois do lote 1
+
+| Verificação | Resultado |
+|---|---|
+| Testes automáticos (Linux) | **164 aprovados**, 1 ignorado (junções do Windows), 0 falhados |
+| Auditoria de comunicações | 0 tentativas de rede; único processo externo: LibreOffice |
+| Pesquisa: afinação | P@10 0,982 / R@10 1,000 (igual) |
+| Pesquisa: validação | P@10 0,833 / R@10 1,000 (igual) |
+| Pesquisa: independente | P@5 0,944, R@5 1,000, P@10 0,944, R@10 1,000 (igual); 0 proibidos; 0 duplicados |
+| Casos difíceis de classificação | 2 falsos positivos → 0; 2 falsos negativos mantêm-se (lote 2) |
+
+Nota: os valores de pesquisa não mudaram porque o lote 1 não alterou o motor; as medições confirmam a ausência
+de regressões. A versão continua identificada como 0.3.0 (alterar a numeração exige autorização).
+
+### Problemas que permanecem (plano das etapas seguintes)
+
+| Prioridade | Problema | Lote |
+|---|---|---|
+| Médio | Âncora de comentário Word com vários parágrafos sem separador | 2 |
+| Médio | Respostas a respostas nos comentários Word | 2 |
+| Médio | Texto de terceiros em mensagens reencaminhadas atribuído ao remetente | 2 |
+| Médio | Ficheiros com o mesmo nome e conteúdo diferente classificados como «versão» | 2 |
+| Médio | Conversões de .doc/.ppt na pasta temporária do sistema | 2 |
+| Médio | Restauro guiado de cópias de segurança | 2 |
+| Médio | Falsos negativos: respostas institucionais sem sigla (com novo conjunto de validação) | 2 |
+| Alto | Testes de instalação, atualização e desinstalação em Windows | 3 (posto Windows) |
+| Alto | AppLocker/WDAC e execução a partir de pen cifrada | 3 (posto Windows) |
+| Alto | Proteção da base de dados com BitLocker (verificação no posto) | 3 (posto Windows) |
+| Baixo | OCR por parágrafos e mensagem «indisponível»; indicadores do painel; LibreOffice no CI; PST → MSG; documentação | 3 |
+| — | Publicação da etiqueta `v0.2.0` no GitHub (bloqueada pelo ambiente) | a decidir |
+
+---
+
+## Etapa 1: inspeção, testes e diagnóstico
 
 Data: 2 de dezembro de 2026. Âmbito: commit local `3f2f620` (versão 0.3.0). Dados exclusivamente fictícios.
 Nesta etapa não foram feitas correções ao código da aplicação, commits nem push. Foram acrescentados, sem

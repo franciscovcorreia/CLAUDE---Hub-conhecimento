@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 readme = "README.md"
 dependencies = [
   "PySide6-Essentials>=6.6",
-  "pymupdf>=1.24",
+  "pymupdf>=1.24,<2",  # a série 2.x arrasta ONNX Runtime e outros componentes não usados (auditoria 0.3.0)
   "openpyxl>=3.1",
   "python-pptx>=0.6.23",
   "lxml>=4.9",

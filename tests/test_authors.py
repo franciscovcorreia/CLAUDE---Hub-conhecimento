@@ -54,8 +54,9 @@ def test_autor_nao_autorizado_nunca_e_atribuido():
 
 
 def test_nomes_intermedios_configuravel():
-    assert reg().match("Francisco Vieira Correia").author_id == "francisco_correia"
-    assert reg(allow_middle_names=False).match("Francisco Vieira Correia").status == NAO_AUTORIZADO
+    # desligada por defeito (decisão D3); só ativa por opção expressa
+    assert reg(allow_middle_names=True).match("Francisco Vieira Correia").author_id == "francisco_correia"
+    assert reg().match("Francisco Vieira Correia").status == NAO_AUTORIZADO
 
 
 def test_grupo_dgii_gin():

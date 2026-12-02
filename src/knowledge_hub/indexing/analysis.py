@@ -7,7 +7,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from ..config import Config
-from ..core.authors import AUTORIZADO, AuthorMatch, AuthorRegistry
+from ..core.authors import AUTORIZADO, NAO_AUTORIZADO, AuthorMatch, AuthorRegistry
 from ..core.classify import CONFIRMADA, REJEITADA, Classification, Classifier
 from ..core.entities import find_entities
 from ..core.models import BODY_KINDS, ExtractedDocument
@@ -26,9 +26,15 @@ def visibility(kind: str, author_status: str, is_institutional: bool, author_kin
 
     Uma identificação de grupo autorizada (DGII-GIN) é tratada como contributo institucional e não como
     contributo individual.
+
+    Decisão D1 (auditoria 0.3.0): um autor individual CONHECIDO e não autorizado exclui sempre o conteúdo da
+    pesquisa normal, mesmo num documento classificado como GIM/GIN/CIG. Só a autoria verdadeiramente
+    desconhecida pode ser apresentada na categoria institucional («autoria individual não identificada»).
     """
     if author_status == AUTORIZADO:
         return VIS_INSTITUCIONAL if author_kind == "grupo" else VIS_AUTORIZADO
+    if author_status == NAO_AUTORIZADO:
+        return VIS_OCULTO
     if is_institutional and kind in BODY_KINDS:
         return VIS_INSTITUCIONAL
     return VIS_OCULTO

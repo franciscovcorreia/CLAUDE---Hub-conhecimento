@@ -35,6 +35,7 @@ def test_conceito_especifico_nao_e_alargado_quando_ha_resultados(bench):
 
 def test_expansao_pode_ser_desligada_e_fica_registada(bench):
     conn = bench["conn"]
+    bench["engine"].record_history = True  # o histórico só é guardado quando o utilizador o ativa (D4)
     n0 = conn.execute("SELECT COUNT(*) FROM search_audit").fetchone()[0]
     assert bench["engine"].search(SearchQuery(text="drones", expand="nunca")) == []
     bench["engine"].search(SearchQuery(text="drones"))
@@ -42,6 +43,7 @@ def test_expansao_pode_ser_desligada_e_fica_registada(bench):
     assert conn.execute("SELECT COUNT(*) FROM search_audit").fetchone()[0] == n0 + 2
     assert row["query"] == "drones" and row["expanded_count"] >= 1
     assert [s["nivel"] for s in json.loads(row["strategy"])] == ["direto", "proximidade"]
+    bench["engine"].record_history = False
 
 
 def test_frase_entre_aspas_nao_e_alargada(bench):

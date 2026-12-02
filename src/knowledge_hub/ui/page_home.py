@@ -7,6 +7,8 @@ from .charts import BarChart
 from .common import AppContext, Card, Page, fmt_date
 from .icons import icon
 
+PRIORITY_VISIBLE_SQL = ("SELECT COUNT(*) FROM documents d WHERE d.is_institutional=1 AND EXISTS (SELECT 1 FROM "
+                        "segments s WHERE s.document_id=d.id AND s.visibility IN ('autorizado','institucional'))")
 COMMENT_KINDS_SQL = "('comentario','resposta','anotacao_pdf','nota_celula')"
 CONTRIB_KINDS_SQL = "('comentario','resposta','anotacao_pdf','nota_celula','insercao','eliminacao','email_corpo')"
 
@@ -101,7 +103,7 @@ class HomePage(Page):
         contrib = one(f"SELECT COUNT(*) FROM segments WHERE visibility='autorizado' AND kind IN {CONTRIB_KINDS_SQL}")
         comments = one(f"SELECT COUNT(*) FROM segments WHERE kind IN {COMMENT_KINDS_SQL}")
         themes = one("SELECT COUNT(DISTINCT theme_id) FROM segment_themes")
-        inst = one("SELECT COUNT(*) FROM documents WHERE is_institutional=1")
+        inst = one(PRIORITY_VISIBLE_SQL)
         last = c.execute("SELECT finished_at, status FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
         fmt = lambda n: f"{n:,}".replace(",", " ")  # noqa: E731
         for card, v in ((self.c_found, found), (self.c_done, done), (self.c_contrib, contrib),
