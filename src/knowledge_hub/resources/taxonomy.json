@@ -1,0 +1,811 @@
+{
+ "_nota": "Taxonomia inicial. Os termos totalmente em maiúsculas (acrónimos) são procurados com distinção entre maiúsculas e minúsculas; os restantes sem distinção de maiúsculas e acentos. A taxonomia pode ser alargada na aplicação (Temas e termos).",
+ "themes": [
+  {
+   "id": "telecom",
+   "label": "Telecomunicações",
+   "concepts": [
+    [
+     "telecomunicações",
+     "telecommunications",
+     "telecom",
+     "telecoms"
+    ],
+    [
+     "comunicações eletrónicas",
+     "electronic communications"
+    ],
+    [
+     "operadores",
+     "operators",
+     "operador"
+    ],
+    [
+     "serviço universal",
+     "universal service"
+    ],
+    [
+     "Código Europeu das Comunicações Eletrónicas",
+     "European Electronic Communications Code",
+     "CECE",
+     "EECC"
+    ],
+    [
+     "Lei das Comunicações Eletrónicas",
+     "LCE"
+    ],
+    [
+     "interconexão",
+     "interconnection"
+    ],
+    [
+     "roaming",
+     "itinerância"
+    ]
+   ]
+  },
+  {
+   "id": "redes_5g_6g",
+   "label": "Redes 5G e 6G",
+   "concepts": [
+    [
+     "5G",
+     "quinta geração"
+    ],
+    [
+     "6G",
+     "sexta geração"
+    ],
+    [
+     "IMT-2020"
+    ],
+    [
+     "IMT-2030"
+    ],
+    [
+     "5G SA",
+     "5G standalone",
+     "5G autónomo"
+    ],
+    [
+     "redes móveis",
+     "mobile networks",
+     "rede móvel",
+     "mobile network"
+    ],
+    [
+     "Open RAN",
+     "O-RAN",
+     "RAN aberta"
+    ],
+    [
+     "network slicing",
+     "fatiamento de rede",
+     "segmentação de rede"
+    ],
+    [
+     "small cells",
+     "pequenas células"
+    ]
+   ]
+  },
+  {
+   "id": "espectro",
+   "label": "Espectro radioelétrico",
+   "concepts": [
+    [
+     "espectro radioelétrico",
+     "espectro",
+     "radio spectrum",
+     "spectrum"
+    ],
+    [
+     "faixa de frequências",
+     "faixas de frequências",
+     "frequency band",
+     "frequency bands",
+     "banda de frequências"
+    ],
+    [
+     "leilão",
+     "leilões",
+     "spectrum auction",
+     "auction"
+    ],
+    [
+     "harmonização",
+     "harmonisation",
+     "harmonization"
+    ],
+    [
+     "interferências",
+     "interferência",
+     "interference"
+    ],
+    [
+     "partilha de espectro",
+     "spectrum sharing"
+    ],
+    [
+     "ondas milimétricas",
+     "mmWave",
+     "millimetre wave",
+     "millimeter wave"
+    ],
+    [
+     "26 GHz"
+    ],
+    [
+     "700 MHz"
+    ],
+    [
+     "3,6 GHz",
+     "3.6 GHz",
+     "3,4-3,8 GHz",
+     "3.4-3.8 GHz"
+    ],
+    [
+     "banda dos 6 GHz",
+     "6 GHz band",
+     "faixa dos 6 GHz"
+    ],
+    [
+     "RSPG"
+    ],
+    [
+     "WRC",
+     "CMR",
+     "Conferência Mundial de Radiocomunicações",
+     "World Radiocommunication Conference"
+    ]
+   ]
+  },
+  {
+   "id": "licenciamento",
+   "label": "Licenciamento e direitos de utilização de frequências",
+   "concepts": [
+    [
+     "direitos de utilização de frequências",
+     "direito de utilização de frequências",
+     "spectrum usage rights",
+     "rights of use for radio frequencies",
+     "rights of use"
+    ],
+    [
+     "DUF"
+    ],
+    [
+     "licenciamento",
+     "licensing",
+     "licença",
+     "licenças",
+     "licence",
+     "licences",
+     "license"
+    ],
+    [
+     "título habilitante",
+     "títulos habilitantes"
+    ],
+    [
+     "autorização geral",
+     "general authorisation",
+     "general authorization"
+    ],
+    [
+     "licenciamento local",
+     "local licensing",
+     "licenças locais",
+     "local licences"
+    ],
+    [
+     "renovação de direitos",
+     "renewal of rights"
+    ]
+   ]
+  },
+  {
+   "id": "ia",
+   "label": "Inteligência artificial",
+   "concepts": [
+    [
+     "inteligência artificial",
+     "artificial intelligence",
+     "IA",
+     "AI"
+    ],
+    [
+     "Regulamento da IA",
+     "AI Act",
+     "Regulamento Inteligência Artificial",
+     "Artificial Intelligence Act"
+    ],
+    [
+     "aprendizagem automática",
+     "machine learning",
+     "aprendizagem máquina"
+    ],
+    [
+     "modelos de linguagem",
+     "language models",
+     "LLM",
+     "LLMs",
+     "large language models"
+    ],
+    [
+     "IA generativa",
+     "generative AI",
+     "GenAI"
+    ],
+    [
+     "modelos de finalidade geral",
+     "general-purpose AI",
+     "GPAI",
+     "IA de finalidade geral"
+    ],
+    [
+     "sistemas de risco elevado",
+     "high-risk AI systems",
+     "alto risco"
+    ]
+   ]
+  },
+  {
+   "id": "agentes_ia",
+   "label": "Agentes de IA",
+   "concepts": [
+    [
+     "agentes de IA",
+     "agente de IA",
+     "AI agents",
+     "AI agent"
+    ],
+    [
+     "agentes autónomos",
+     "autonomous agents"
+    ],
+    [
+     "IA agêntica",
+     "agentic AI"
+    ],
+    [
+     "sistemas multiagente",
+     "multi-agent systems"
+    ]
+   ]
+  },
+  {
+   "id": "sandboxes_ia",
+   "label": "Sandboxes de inteligência artificial",
+   "concepts": [
+    [
+     "sandboxes de IA",
+     "sandbox de IA",
+     "AI regulatory sandboxes",
+     "AI regulatory sandbox",
+     "AI sandboxes",
+     "AI sandbox"
+    ],
+    [
+     "sandbox regulatório",
+     "sandboxes regulatórios",
+     "regulatory sandbox",
+     "regulatory sandboxes",
+     "ambiente de testagem regulamentar",
+     "ambientes de testagem da regulamentação"
+    ],
+    [
+     "testes em condições reais",
+     "real-world testing",
+     "testing in real world conditions"
+    ]
+   ]
+  },
+  {
+   "id": "nuvem",
+   "label": "Computação em nuvem",
+   "concepts": [
+    [
+     "computação em nuvem",
+     "cloud computing",
+     "cloud",
+     "nuvem"
+    ],
+    [
+     "serviços de computação em nuvem",
+     "cloud services",
+     "serviços cloud"
+    ],
+    [
+     "edge computing",
+     "computação de proximidade",
+     "computação na periferia"
+    ],
+    [
+     "hiperescala",
+     "hyperscaler",
+     "hyperscalers"
+    ],
+    [
+     "Data Act",
+     "Regulamento dos Dados"
+    ]
+   ]
+  },
+  {
+   "id": "centros_dados",
+   "label": "Centros de dados",
+   "concepts": [
+    [
+     "centros de dados",
+     "centro de dados",
+     "data centers",
+     "data center",
+     "data centres",
+     "data centre",
+     "datacenter",
+     "datacenters"
+    ],
+    [
+     "colocalização",
+     "colocation"
+    ],
+    [
+     "eficiência energética dos centros de dados",
+     "data centre energy efficiency"
+    ]
+   ]
+  },
+  {
+   "id": "cabos_submarinos",
+   "label": "Cabos submarinos",
+   "concepts": [
+    [
+     "cabos submarinos",
+     "cabo submarino",
+     "submarine cables",
+     "submarine cable",
+     "subsea cables",
+     "subsea cable"
+    ],
+    [
+     "estações de amarração",
+     "estação de amarração",
+     "landing stations",
+     "landing station",
+     "cable landing station"
+    ],
+    [
+     "conectividade internacional",
+     "international connectivity"
+    ]
+   ]
+  },
+  {
+   "id": "drones",
+   "label": "Drones",
+   "concepts": [
+    [
+     "drones",
+     "drone"
+    ],
+    [
+     "aeronaves não tripuladas",
+     "unmanned aircraft",
+     "UAS",
+     "UAV"
+    ],
+    [
+     "U-space",
+     "espaço U"
+    ],
+    [
+     "sistemas de aeronaves não tripuladas",
+     "unmanned aircraft systems"
+    ]
+   ]
+  },
+  {
+   "id": "veiculos",
+   "label": "Veículos autónomos e conectados",
+   "concepts": [
+    [
+     "veículos autónomos",
+     "veículo autónomo",
+     "autonomous vehicles",
+     "autonomous vehicle",
+     "self-driving"
+    ],
+    [
+     "veículos conectados",
+     "veículos ligados",
+     "connected vehicles",
+     "connected cars"
+    ],
+    [
+     "C-ITS",
+     "sistemas de transporte inteligentes cooperativos",
+     "cooperative intelligent transport systems"
+    ],
+    [
+     "V2X",
+     "C-V2X",
+     "V2V",
+     "V2I"
+    ],
+    [
+     "condução automatizada",
+     "automated driving",
+     "mobilidade conectada e automatizada",
+     "connected and automated mobility"
+    ]
+   ]
+  },
+  {
+   "id": "espaco_satelite",
+   "label": "Espaço e comunicações por satélite",
+   "concepts": [
+    [
+     "comunicações por satélite",
+     "satellite communications",
+     "satcom"
+    ],
+    [
+     "satélite",
+     "satélites",
+     "satellite",
+     "satellites"
+    ],
+    [
+     "constelações",
+     "constellations",
+     "constelação",
+     "constellation"
+    ],
+    [
+     "órbita baixa",
+     "low earth orbit",
+     "LEO",
+     "NGSO",
+     "órbita terrestre baixa"
+    ],
+    [
+     "IRIS²",
+     "IRIS2"
+    ],
+    [
+     "setor espacial",
+     "space sector",
+     "política espacial",
+     "space policy"
+    ],
+    [
+     "direct-to-device",
+     "D2D",
+     "direct to device",
+     "ligação direta ao dispositivo"
+    ],
+    [
+     "NTN",
+     "redes não terrestres",
+     "non-terrestrial networks"
+    ]
+   ]
+  },
+  {
+   "id": "metaverso",
+   "label": "Metaverso",
+   "concepts": [
+    [
+     "metaverso",
+     "metaverse"
+    ],
+    [
+     "mundos virtuais",
+     "virtual worlds"
+    ],
+    [
+     "realidade virtual",
+     "virtual reality"
+    ],
+    [
+     "realidade aumentada",
+     "augmented reality"
+    ],
+    [
+     "realidade estendida",
+     "extended reality",
+     "XR"
+    ],
+    [
+     "Web 4.0"
+    ]
+   ]
+  },
+  {
+   "id": "quantica",
+   "label": "Computação quântica",
+   "concepts": [
+    [
+     "computação quântica",
+     "quantum computing"
+    ],
+    [
+     "tecnologias quânticas",
+     "quantum technologies"
+    ],
+    [
+     "comunicação quântica",
+     "quantum communication",
+     "quantum communications"
+    ],
+    [
+     "distribuição quântica de chaves",
+     "quantum key distribution",
+     "QKD"
+    ],
+    [
+     "criptografia pós-quântica",
+     "post-quantum cryptography",
+     "PQC"
+    ],
+    [
+     "EuroQCI"
+    ]
+   ]
+  },
+  {
+   "id": "zlt",
+   "label": "Zonas Livres Tecnológicas",
+   "concepts": [
+    [
+     "Zonas Livres Tecnológicas",
+     "Zona Livre Tecnológica",
+     "ZLT",
+     "ZLTs"
+    ],
+    [
+     "testbeds",
+     "testbed",
+     "bancos de ensaio",
+     "banco de ensaio"
+    ],
+    [
+     "living labs",
+     "laboratórios vivos"
+    ],
+    [
+     "experimentação",
+     "experimentation"
+    ]
+   ]
+  },
+  {
+   "id": "regulacao_europeia",
+   "label": "Regulação europeia",
+   "concepts": [
+    [
+     "Comissão Europeia",
+     "European Commission"
+    ],
+    [
+     "BEREC",
+     "ORECE"
+    ],
+    [
+     "CEPT"
+    ],
+    [
+     "ECC"
+    ],
+    [
+     "regulamento europeu",
+     "EU regulation",
+     "regulação europeia",
+     "European regulation"
+    ],
+    [
+     "diretiva",
+     "directive"
+    ],
+    [
+     "Digital Networks Act",
+     "DNA",
+     "Regulamento das Redes Digitais"
+    ],
+    [
+     "Gigabit Infrastructure Act",
+     "GIA",
+     "Regulamento das Infraestruturas Gigabit"
+    ],
+    [
+     "Década Digital",
+     "Digital Decade"
+    ],
+    [
+     "mercado único digital",
+     "digital single market"
+    ],
+    [
+     "Parlamento Europeu",
+     "European Parliament"
+    ],
+    [
+     "Conselho da UE",
+     "Council of the EU",
+     "Conselho da União Europeia",
+     "Council of the European Union"
+    ]
+   ]
+  },
+  {
+   "id": "inovacao",
+   "label": "Inovação tecnológica",
+   "concepts": [
+    [
+     "inovação",
+     "innovation",
+     "inovação tecnológica",
+     "technological innovation"
+    ],
+    [
+     "tecnologias emergentes",
+     "emerging technologies",
+     "tecnologias disruptivas",
+     "disruptive technologies"
+    ],
+    [
+     "startups",
+     "start-ups"
+    ],
+    [
+     "investigação e desenvolvimento",
+     "research and development",
+     "I&D",
+     "R&D"
+    ]
+   ]
+  },
+  {
+   "id": "infraestruturas_digitais",
+   "label": "Infraestruturas digitais",
+   "concepts": [
+    [
+     "infraestruturas digitais",
+     "digital infrastructure",
+     "digital infrastructures",
+     "infraestrutura digital"
+    ],
+    [
+     "redes de capacidade muito elevada",
+     "very high capacity networks",
+     "VHCN"
+    ],
+    [
+     "fibra ótica",
+     "fibra óptica",
+     "optical fibre",
+     "optical fiber",
+     "FTTH"
+    ],
+    [
+     "banda larga",
+     "broadband"
+    ],
+    [
+     "conectividade",
+     "connectivity"
+    ],
+    [
+     "infraestruturas críticas",
+     "critical infrastructure",
+     "critical infrastructures"
+    ],
+    [
+     "resiliência",
+     "resilience"
+    ]
+   ]
+  },
+  {
+   "id": "ciberseguranca",
+   "label": "Cibersegurança",
+   "concepts": [
+    [
+     "cibersegurança",
+     "cybersecurity",
+     "cyber security"
+    ],
+    [
+     "NIS2",
+     "Diretiva NIS 2",
+     "NIS 2"
+    ],
+    [
+     "ENISA"
+    ],
+    [
+     "segurança das redes",
+     "network security"
+    ],
+    [
+     "Cyber Resilience Act",
+     "Regulamento de Ciber-resiliência",
+     "CRA"
+    ]
+   ]
+  },
+  {
+   "id": "iot",
+   "label": "Internet das coisas",
+   "concepts": [
+    [
+     "Internet das coisas",
+     "Internet of Things",
+     "IoT"
+    ],
+    [
+     "M2M",
+     "máquina a máquina",
+     "machine-to-machine"
+    ],
+    [
+     "sensores",
+     "sensors"
+    ]
+   ]
+  },
+  {
+   "id": "plataformas",
+   "label": "Plataformas e serviços digitais",
+   "concepts": [
+    [
+     "plataformas digitais",
+     "digital platforms",
+     "plataforma digital"
+    ],
+    [
+     "Regulamento dos Serviços Digitais",
+     "Digital Services Act",
+     "DSA"
+    ],
+    [
+     "Regulamento dos Mercados Digitais",
+     "Digital Markets Act",
+     "DMA"
+    ],
+    [
+     "coordenador dos serviços digitais",
+     "digital services coordinator"
+    ]
+   ]
+  },
+  {
+   "id": "consultas",
+   "label": "Consultas públicas e contributos",
+   "concepts": [
+    [
+     "consulta pública",
+     "consultas públicas",
+     "public consultation",
+     "public consultations"
+    ],
+    [
+     "call for evidence",
+     "call for input",
+     "pedido de contributos"
+    ],
+    [
+     "resposta à consulta",
+     "consultation response",
+     "respostas à consulta"
+    ],
+    [
+     "position paper",
+     "documento de posição"
+    ]
+   ]
+  }
+ ],
+ "classification_terms": []
+}

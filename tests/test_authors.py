@@ -1,0 +1,75 @@
+from knowledge_hub.config import DEFAULT_GENERIC_AUTHORS, default_authors
+from knowledge_hub.core.authors import AUTORIZADO, DESCONHECIDO, NAO_AUTORIZADO, AuthorRegistry
+from knowledge_hub.core.text import name_key
+
+
+def reg(**kw):
+    return AuthorRegistry(default_authors(), DEFAULT_GENERIC_AUTHORS, **kw)
+
+
+def test_normalizacao_de_nomes():
+    assert name_key("  João   DUQUE ") == "joao duque"
+    assert name_key("Margarida Mendonça") == name_key("margarida mendonca")
+    assert name_key("Luís_Manica") == "luis manica"
+
+
+def test_variantes_de_acentos_maiusculas_e_espacos():
+    r = reg()
+    for raw in ["João Duque", "joao duque", "JOÃO  DUQUE", " Joao Duque ", "Duque, João"]:
+        m = r.match(raw)
+        assert m.status == AUTORIZADO and m.author_id == "joao_duque", raw
+
+
+def test_email_com_nome_e_parenteses():
+    r = reg()
+    assert r.match("Francisco Correia <fc@exemplo.invalid>").author_id == "francisco_correia"
+    assert r.match("Paulo Serra (ANACOM)").author_id == "paulo_serra"
+
+
+def test_iniciais_so_quando_configuradas_e_exatas():
+    r = reg()
+    assert r.match("PG").author_id == "paulo_golar"
+    assert r.match("P.G.").author_id == "paulo_golar"
+    assert r.match("FC").method == "iniciais configuradas"
+    # Sem iniciais configuradas: não se associa
+    assert r.match("MF").status == NAO_AUTORIZADO
+    assert r.match("LH").status == NAO_AUTORIZADO
+    # iniciais em minúsculas ou dentro de texto não são aceites
+    assert r.match("pg").status != AUTORIZADO
+    assert r.match("PG Consultores").status == NAO_AUTORIZADO
+
+
+def test_nomes_genericos_sao_autoria_desconhecida():
+    r = reg()
+    for raw in ["", None, "Utilizador", "Windows User", "Microsoft Office User", "ANACOM", "Unknown Author"]:
+        assert r.match(raw).status == DESCONHECIDO, raw
+
+
+def test_autor_nao_autorizado_nunca_e_atribuido():
+    r = reg()
+    m = r.match("Ricardo Exemplo")
+    assert m.status == NAO_AUTORIZADO and m.author_id is None
+    assert r.match("Paulo").status == NAO_AUTORIZADO  # nome incompleto não basta
+    assert r.match("Carlos").status == NAO_AUTORIZADO
+
+
+def test_nomes_intermedios_configuravel():
+    assert reg().match("Francisco Vieira Correia").author_id == "francisco_correia"
+    assert reg(allow_middle_names=False).match("Francisco Vieira Correia").status == NAO_AUTORIZADO
+
+
+def test_grupo_dgii_gin():
+    r = reg()
+    for raw in ["DGII-GIN", "dgii gin", "DGII/GIN"]:
+        m = r.match(raw)
+        assert m.author_id == "dgii_gin" and m.kind == "grupo"
+
+
+def test_lista_editavel():
+    authors = default_authors() + [{"id": "nova", "name": "Pessoa Nova", "kind": "pessoa", "aliases": ["P. Nova"],
+                                    "initials": [], "emails": ["pn@exemplo.invalid"]}]
+    r = AuthorRegistry(authors, DEFAULT_GENERIC_AUTHORS)
+    assert r.match("P. Nova").author_id == "nova"
+    assert r.match("Alguém <pn@exemplo.invalid>").author_id == "nova"
+    r2 = AuthorRegistry([a for a in default_authors() if a["id"] != "carlos_costa"], DEFAULT_GENERIC_AUTHORS)
+    assert r2.match("Carlos Costa").status == NAO_AUTORIZADO
