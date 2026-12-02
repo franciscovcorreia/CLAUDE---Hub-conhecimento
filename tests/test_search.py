@@ -139,7 +139,9 @@ def test_anexo_de_email_rastreavel(indexed):
 def test_agrupamento_de_duplicados(indexed):
     res = s(indexed, "sandboxes de IA noutros Estados-Membros")
     r = [x for x in res if x.kind == "comentario"]
-    assert len(r) == 1 and r[0].duplicates >= 1  # .pptx e .ppt convertido têm o mesmo comentário
+    # O mesmo comentário existe em vários ficheiros: ou o conteúdo é idêntico (um documento com vários
+    # caminhos) ou é outro documento com a mesma citação (agrupada como duplicado).
+    assert len(r) == 1 and (r[0].duplicates >= 1 or len(r[0].paths) >= 2)
 
 
 def test_expressao_fts_segura():
