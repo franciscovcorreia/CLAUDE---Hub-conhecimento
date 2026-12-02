@@ -264,13 +264,87 @@ VALIDATION_TRUTH = {
 }
 
 
+def independent_documents() -> dict[str, tuple[str, object]]:
+    """Conjunto INDEPENDENTE da auditoria 0.3.0: resultados esperados registados antes de qualquer medição;
+    nunca usado para afinar regras, sinónimos ou pesos."""
+    d: dict[str, tuple[str, object]] = {}
+    d["I01"] = ("Bruxelas/Resposta_DNA_2025.docx", _docx(
+        "Resposta", "Francisco Correia", "2025-05-20T10:00:00Z",
+        _p("The Digital Networks Act should preserve spectrum harmonisation at EU level. " + FILLER * 2)))
+    d["I02"] = ("Pastas/nota_interna_7.docx", _docx(
+        "Nota", "", "2024-12-01T10:00:00Z",
+        _p("Contributo GIM para a consulta sobre o Regulamento da IA.",
+           "As regulatory sandboxes devem ter critérios de entrada transparentes. " + FILLER * 4),
+        header="GIM - Nota interna"))
+    d["I03"] = ("Docs/pp_satcom.pdf", lambda p: _pdf(
+        p, "Position paper on satellite communications", "Paulo Golar", "D:20240610100000+00'00'",
+        [[MARK, "Position paper on satellite communications",
+          "Non-terrestrial networks and direct-to-device services, including IRIS², require coordinated "
+          "spectrum planning. " + FILLER * 3]]))
+    d["I04"] = ("Docs/rascunho_q.docx", _docx(
+        "Rascunho", "", "2023-11-11T10:00:00Z",
+        [("p", ["O plano nacional prevê ", ("c", "1", "uma rede de distribuição de chaves"), " até 2030."])],
+        comments=[{"id": "1", "author": "Laura Henriques", "initials": "LH", "date": "2023-11-12T10:00:00Z",
+                   "text": "Convém referir a QKD e a infraestrutura EuroQCI."}]))
+    d["I05"] = ("Externos/d2d_externo.docx", _docx(
+        "D2D", "Ana Exemplo", "2024-02-02T10:00:00Z",
+        _p("Os serviços direct-to-device e os satélites LEO vão transformar o mercado. " + FILLER)))
+    d["I06"] = ("Externos/sandbox_anonimo.txt", f"{MARK}\n\nAs sandboxes de IA devem ser abertas a todos.\n")
+    d["I07"] = ("Historico/Relatorio_2018.docx", _docx(
+        "Relatório 2018", "Carlos Costa", "2018-12-01T10:00:00Z",
+        [("h1", "1. Ondas milimétricas")] + _p("A faixa dos 26 GHz foi identificada como prioritária. " + FILLER * 2) +
+        [("h1", "2. Participação")] + _p("A equipa respondeu à consulta pública sobre o plano de espectro. "
+                                         + FILLER * 2)))
+    d["I08a"] = ("Correio/nis_1.eml", _eml(
+        "Margarida Mendonça <mm@exemplo.invalid>", "Cibersegurança 5G", "Mon, 03 Feb 2025 10:00:00 +0000",
+        "A transposição da NIS2 exige rever a segurança das redes 5G.", "<nis-1@exemplo.invalid>"))
+    d["I08b"] = ("Correio/nis_2.eml", _eml(
+        "João Duque <jd@exemplo.invalid>", "RE: Cibersegurança 5G", "Tue, 04 Feb 2025 10:00:00 +0000",
+        "Concordo; a toolbox 5G da UE também deve ser considerada.", "<nis-2@exemplo.invalid>",
+        "<nis-1@exemplo.invalid>"))
+    d["I09"] = ("Docs/energy_note.docx", _docx(
+        "Energy note", "Luís Manica", "2025-01-15T10:00:00Z",
+        _p("Each data center above 500 kW should report its energy consumption. " + FILLER)))
+    d["I10"] = ("Docs/mobilidade.docx", _docx(
+        "Mobilidade", "Mário Florentino", "2022-04-04T10:00:00Z",
+        _p("Os testes de veículos self-driving e de C-ITS exigem corredores dedicados. " + FILLER)))
+    d["I11"] = ("Contributos/Contributos_GIM_metaverso_2.docx", _docx(
+        "Contributos GIM sobre mundos virtuais", "Paulo Serra", "2023-09-09T10:00:00Z",
+        _p("Os mundos virtuais exigem baixa latência; a ligação por satélite é marginal. " + FILLER * 3)))
+    d["I12"] = ("Docs/observacoes_projeto.docx", _docx(
+        "Observações ao projeto de regulamento", "João Duque", "2021-07-07T10:00:00Z",
+        [("h1", "Observações na especialidade")] + _p(
+            "Proposta de alteração ao artigo 4.º: as aeronaves não tripuladas devem ser registadas. " + FILLER * 2)))
+    return d
+
+
+INDEPENDENT_TRUTH = {
+    "registado_antes_da_medicao": "2026-12-02",
+    "queries": {
+        "satélites": {"relevant": [["I03"]], "forbidden": ["I05"]},
+        "sandboxes de IA": {"relevant": [["I02"]], "forbidden": ["I06"]},
+        "computação quântica": {"relevant": [["I04"]], "forbidden": []},
+        "26 GHz consulta pública": {"relevant": [["I07"]], "forbidden": []},
+        "cibersegurança": {"relevant": [["I08a", "I08b"]], "forbidden": []},
+        "centros de dados": {"relevant": [["I09"]], "forbidden": []},
+        "veículos autónomos": {"relevant": [["I10"]], "forbidden": []},
+        "drones": {"relevant": [["I12"]], "forbidden": []},
+        "Digital Networks Act": {"relevant": [["I01"]], "forbidden": []},
+    },
+    "institutional": {"I02": True, "I11": True, "I01": False, "I07": False, "I12": False, "I05": False},
+    "autonomous": {"I02": True, "I11": True, "I03": True, "I12": True, "I07": False, "I08a": False, "I06": False},
+}
+
+
 def generate(dest: str | Path, conjunto: str = "afinacao") -> Path:
     root = Path(dest) / ROOT
     if root.exists():
         shutil.rmtree(root)
     files = {}
-    docs = documents() if conjunto == "afinacao" else validation_documents()
-    truth_base = GROUND_TRUTH if conjunto == "afinacao" else VALIDATION_TRUTH
+    docs = {"afinacao": documents, "validacao": validation_documents,
+            "independente": independent_documents}[conjunto]()
+    truth_base = {"afinacao": GROUND_TRUTH, "validacao": VALIDATION_TRUTH,
+                  "independente": INDEPENDENT_TRUTH}[conjunto]
     for code, (rel, content) in docs.items():
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)

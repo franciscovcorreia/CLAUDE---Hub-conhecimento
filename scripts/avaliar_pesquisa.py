@@ -48,12 +48,20 @@ def ranked_docs(engine, text: str, files) -> tuple[list[str], int]:
                 c = code_for(p, files)
                 if c:
                     seq.append(c)
-    out, dup = [], 0
+    out = []
     for c in seq:
         if c in out:
             continue
         out.append(c)
-    # duplicação: o mesmo documento físico apresentado em mais de uma entrada do top-K de documentos
+    # duplicação: conteúdo idêntico (mesmo SHA-256) apresentado em mais de uma posição do top-K
+    shas, dup = [], 0
+    for c in out[:K]:
+        row = engine.conn.execute("SELECT sha256 FROM files WHERE path LIKE ?",
+                                  ("%" + files[c].replace("/", os.sep),)).fetchone()
+        sha = row[0] if row else c
+        if sha in shas:
+            dup += 1
+        shas.append(sha)
     return out, dup
 
 
@@ -77,7 +85,8 @@ def evaluate(data_dir: Path) -> dict:
     report = IndexService(cfg).run()
     engine = SearchEngine(conn, Taxonomy(cfg.load_taxonomy()), {a["id"]: a for a in cfg.load_authors()})
     per_query = {}
-    tot = {"tp": 0, "fp": 0, "fn": 0, "forbidden": 0, "groups": 0, "groups_hit": 0}
+    tot = {"tp": 0, "fp": 0, "fn": 0, "forbidden": 0, "groups": 0, "groups_hit": 0, "dup": 0}
+    p5s, r5s = [], []
     for q, spec in truth["queries"].items():
         docs, dup = ranked_docs(engine, q, files)
         top = docs[:K]
@@ -90,7 +99,14 @@ def evaluate(data_dir: Path) -> dict:
         precision = tp / len(top) if top else 0.0
         recall = len(hit_groups) / len(groups) if groups else 1.0
         f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+        top5 = docs[:5]
+        p5 = sum(1 for c in top5 if c in rel_codes) / len(top5) if top5 else 0.0
+        r5 = len([g for g in groups if any(c in top5 for c in g)]) / len(groups) if groups else 1.0
+        p5s.append(p5)
+        r5s.append(r5)
+        tot["dup"] += dup
         per_query[q] = {"top": top, "precision": round(precision, 3), "recall": round(recall, 3),
+                        "precision@5": round(p5, 3), "recall@5": round(r5, 3), "duplicados": dup,
                         "f1": round(f1, 3), "false_positives": [c for c in top if c not in rel_codes],
                         "missed": [g for g in groups if g not in hit_groups], "forbidden_shown": forbidden}
         tot["tp"] += tp
@@ -130,7 +146,10 @@ def evaluate(data_dir: Path) -> dict:
     return {
         "versao": getattr(knowledge_hub, "__version__", "?"),
         "indexacao": {"indexados": report.indexed, "erros": report.errors},
-        "pesquisa": {"macro_precisao@10": round(macro_p, 3), "macro_recall@10": round(macro_r, 3),
+        "pesquisa": {"macro_precisao@5": round(sum(p5s) / len(p5s), 3), "macro_recall@5": round(sum(r5s) / len(r5s), 3),
+                     "duplicados_top10": tot["dup"],
+                     "falsos_negativos_grupos": tot["groups"] - tot["groups_hit"],
+                     "macro_precisao@10": round(macro_p, 3), "macro_recall@10": round(macro_r, 3),
                      "macro_f1": round(macro_f1, 3), "falsos_positivos_top10": tot["fp"],
                      "documentos_proibidos_mostrados": tot["forbidden"],
                      "grupos_relevantes_encontrados": f"{tot['groups_hit']}/{tot['groups']}"},
@@ -145,7 +164,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dados", default=None, help="pasta com EXEMPLO_Avaliacao e verdade.json")
     ap.add_argument("--saida", default=None)
-    ap.add_argument("--conjunto", default="afinacao", choices=["afinacao", "validacao"])
+    ap.add_argument("--conjunto", default="afinacao", choices=["afinacao", "validacao", "independente"])
     a = ap.parse_args(argv)
     if a.dados:
         data = Path(a.dados)
@@ -155,7 +174,8 @@ def main(argv=None):
         generate(data, a.conjunto)
     res = evaluate(data)
     s = res["pesquisa"]
-    print(f"Versão {res['versao']}: P@10={s['macro_precisao@10']} R@10={s['macro_recall@10']} "
+    print(f"Versão {res['versao']}: P@5={s['macro_precisao@5']} R@5={s['macro_recall@5']} "
+          f"P@10={s['macro_precisao@10']} R@10={s['macro_recall@10']} dup={s['duplicados_top10']} "
           f"F1={s['macro_f1']} FP={s['falsos_positivos_top10']} proibidos={s['documentos_proibidos_mostrados']} "
           f"grupos={s['grupos_relevantes_encontrados']}")
     print("Institucional:", res["classificacao_institucional"])
