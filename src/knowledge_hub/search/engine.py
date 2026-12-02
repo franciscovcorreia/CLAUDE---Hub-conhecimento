@@ -726,14 +726,25 @@ class SearchEngine:
             "WHERE d.thread_key=? ORDER BY d.created_at", (r["thread_key"],)).fetchall()
 
     def thread(self, segment_id: int) -> list[sqlite3.Row]:
-        """Comentário de origem e respostas associadas."""
+        """Conversa completa de um comentário: comentário de origem e todas as respostas, incluindo respostas a
+        respostas, por ordem de leitura (cada resposta a seguir àquela a que responde), com o nível de cada uma."""
         r = self.conn.execute("SELECT id, parent_id, document_id FROM segments WHERE id=?", (segment_id,)).fetchone()
         if r is None:
             return []
-        root = r["parent_id"] or r["id"]
+        root, seen = r["id"], {r["id"]}
+        parent = r["parent_id"]
+        while parent and parent not in seen:  # subir até à raiz (proteção contra ciclos)
+            seen.add(parent)
+            root = parent
+            row = self.conn.execute("SELECT parent_id FROM segments WHERE id=?", (parent,)).fetchone()
+            parent = row["parent_id"] if row else None
         return self.conn.execute(
-            "SELECT id, kind, text, author_raw, author_status, visibility, date FROM segments "
-            "WHERE (id=? OR parent_id=?) AND document_id=? ORDER BY date, id", (root, root, r["document_id"])).fetchall()
+            "WITH RECURSIVE conv(id, depth, path) AS ("
+            "  SELECT id, 0, printf('%010d', id) FROM segments WHERE id=? AND document_id=?"
+            "  UNION ALL SELECT s.id, c.depth + 1, c.path || '/' || printf('%s%010d', COALESCE(s.date, ''), s.id) "
+            "  FROM segments s JOIN conv c ON s.parent_id=c.id WHERE c.depth < 50) "
+            "SELECT s.id, s.kind, s.text, s.author_raw, s.author_status, s.visibility, s.date, conv.depth "
+            "FROM conv JOIN segments s ON s.id=conv.id ORDER BY conv.path", (root, r["document_id"])).fetchall()
 
 
 def clear_search_history(conn: sqlite3.Connection) -> int:

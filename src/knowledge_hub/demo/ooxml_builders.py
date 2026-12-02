@@ -32,8 +32,10 @@ def build_docx(*, blocks: list, comments: list[dict] | None = None, core: dict |
         ("p", [itens])  itens: "texto" | ("ins", autor, data, texto) | ("del", autor, data, texto)
                          | ("c", id_comentário, texto)  (texto comentado) | ("pb",)  quebra de página registada
                          | ("fn", n)  referência a nota de rodapé
+                         | ("cs", id) / ("ce", id)  início e fim de um intervalo comentado que pode abranger
+                           vários parágrafos | ("mvfrom"|"mvto", autor, data, texto)  texto movido (origem/destino)
         ("table", [[células]])
-    comments: {id, author, initials, date, text, parent (id), date_utc}
+    comments: {id, author, initials, date, text (parágrafos separados por \n), parent (id), date_utc}
     """
     comments = comments or []
     core = core or {}
@@ -63,6 +65,20 @@ def build_docx(*, blocks: list, comments: list[dict] | None = None, core: dict |
                     parts.append(_run(it[2]))
                     parts.append("".join(f'<w:commentRangeEnd w:id="{i}"/><w:r><w:commentReference w:id="{i}"/></w:r>'
                                          for i in ids))
+                elif it[0] in ("cs", "ce"):
+                    cid = it[1]
+                    ids = [cid] + [c["id"] for c in comments if c.get("parent") == cid]
+                    if it[0] == "cs":
+                        parts.append("".join(f'<w:commentRangeStart w:id="{i}"/>' for i in ids))
+                    else:
+                        parts.append("".join(f'<w:commentRangeEnd w:id="{i}"/><w:r><w:commentReference w:id="{i}"/></w:r>'
+                                             for i in ids))
+                elif it[0] in ("mvfrom", "mvto"):
+                    rev_id += 1
+                    tag = "moveFrom" if it[0] == "mvfrom" else "moveTo"
+                    run = (f'<w:r><w:delText xml:space="preserve">{escape(it[3])}</w:delText></w:r>' if tag == "moveFrom"
+                           else _run(it[3]))
+                    parts.append(f'<w:{tag} w:id="{rev_id}" w:author="{escape(it[1])}" w:date="{it[2]}">{run}</w:{tag}>')
                 elif it[0] == "pb":
                     parts.append("<w:r><w:lastRenderedPageBreak/></w:r>")
                 elif it[0] == "fn":
@@ -93,8 +109,12 @@ def build_docx(*, blocks: list, comments: list[dict] | None = None, core: dict |
             para = f"{0x10000000 + n:08X}"
             durable = f"{0x20000000 + n:08X}"
             c["_para"] = para
+            cparas = c["text"].split("\n")
+            pxml = "".join(f'<w:p w14:paraId="{0x30000000 + n * 100 + k:08X}" w14:textId="77777777">{_run(t)}</w:p>'
+                           for k, t in enumerate(cparas[:-1]))
+            pxml += f'<w:p w14:paraId="{para}" w14:textId="77777777">{_run(cparas[-1])}</w:p>'
             cx.append(f'<w:comment w:id="{c["id"]}" w:author="{escape(c["author"])}" w:initials="{escape(c.get("initials", ""))}" '
-                      f'w:date="{c["date"]}"><w:p w14:paraId="{para}" w14:textId="77777777">{_run(c["text"])}</w:p></w:comment>')
+                      f'w:date="{c["date"]}">{pxml}</w:comment>')
             ids.append(f'<w16cid:commentId w16cid:paraId="{para}" w16cid:durableId="{durable}"/>')
             if c.get("date_utc"):
                 exten.append(f'<w16cex:commentExtensible w16cex:durableId="{durable}" w16cex:dateUtc="{c["date_utc"]}"/>')

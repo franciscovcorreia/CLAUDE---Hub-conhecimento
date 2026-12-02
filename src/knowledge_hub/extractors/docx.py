@@ -84,6 +84,8 @@ class _Walker:
                 self.table(ch)
             elif ln in ("sdt", "sdtContent", "customXml", "smartTag"):
                 self.walk(ch)
+            elif ln in ("commentRangeStart", "commentRangeEnd"):  # marcadores entre parágrafos ou células
+                self._inline([ch], [])
             elif ln == "AlternateContent":
                 for alt in ch:
                     if localname(alt) == "Choice":
@@ -130,6 +132,8 @@ class _Walker:
         start_page = self.page
         parts: list[str] = []
         self._inline(p, parts)
+        for cid in self.open_comments:  # intervalo comentado que continua no parágrafo seguinte
+            self.anchors.setdefault(cid, []).append("\n")
         text = clean_text("".join(parts))
         if not text:
             return
@@ -230,6 +234,9 @@ class _Walker:
         if not text:
             return
         kind = rev["kind"]
+        if rev["move"] and kind == "eliminacao":
+            # origem de um movimento: o mesmo texto é registado no destino (moveTo); não se duplica
+            return
         label = "Texto movido" if rev["move"] else ("Texto acrescentado" if kind == "insercao" else "Texto eliminado")
         loc = self._location(rev["page"])
         self.segments.append(Segment(kind=kind, text=text, heading=self.section, author=rev["author"],
@@ -289,9 +296,20 @@ def _comments(z, main: str) -> list[dict]:
     for c in out:
         last = c["para_ids"][-1] if c["para_ids"] else ""
         c["parent"] = para_to_comment.get(parent_of.get(last, ""), "")
+        if c["parent"] == c["id"]:
+            c["parent"] = ""
         c["done"] = done.get(last, False)
         d = durable.get(last)
         c["date_utc"] = utc.get(d, "") if d else ""
+    # estrutura da conversa: raiz e nível (respostas a respostas), com proteção contra ciclos
+    by_id = {c["id"]: c for c in out}
+    for c in out:
+        seen, cur, depth = {c["id"]}, c, 0
+        while cur["parent"] and cur["parent"] in by_id and cur["parent"] not in seen:
+            seen.add(cur["parent"])
+            cur = by_id[cur["parent"]]
+            depth += 1
+        c["root"], c["depth"] = cur["id"], depth
     return out
 
 
@@ -337,10 +355,16 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
             if not c["text"]:
                 continue
             page, section = walker.comment_pos.get(c["id"], (None, ""))
-            anchor = clean_text("".join(walker.anchors.get(c["id"], [])))
+            raw = clean_text("".join(walker.anchors.get(c["id"], [])))
+            if not raw and c["root"] != c["id"]:  # resposta sem intervalo próprio: herda o da conversa
+                raw = clean_text("".join(walker.anchors.get(c["root"], [])))
+            anchor = "\n".join(ln for ln in raw.split("\n") if ln)
             is_reply = bool(c["parent"])
+            if not walker.comment_pos.get(c["id"]) and c["root"] in walker.comment_pos:
+                walker.comment_pos[c["id"]] = walker.comment_pos[c["root"]]
             loc = []
-            loc.append("Resposta a comentário Word" if is_reply else "Comentário Word")
+            loc.append(("Resposta a comentário Word" + (f" (nível {c['depth']} da conversa)" if c["depth"] > 1 else ""))
+                       if is_reply else "Comentário Word")
             if section:
                 loc.append(f"associado à secção «{section}»")
             if page and walker.saw_page_info:
@@ -352,7 +376,8 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
                 page=page if walker.saw_page_info else None, page_approx=True,
                 location="; ".join(loc), ref=id_to_ref[c["id"]],
                 parent_ref=id_to_ref.get(c["parent"], ""),
-                extra={"iniciais": c["initials"], "resolvido": c["done"],
+                extra={"iniciais": c["initials"], "resolvido": c["done"], "conversa": id_to_ref[c["root"]],
+                       "nivel": c["depth"], "paragrafos_ancora": anchor.count("\n") + 1 if anchor else 0,
                        "data_fonte": "UTC (commentsExtensible)" if c["date_utc"] else "data registada pelo Word (fuso horário não garantido)"}))
 
         # cabeçalhos e rodapés

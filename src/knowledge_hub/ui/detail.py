@@ -140,7 +140,7 @@ def detail_html(ctx: AppContext, r: SearchResult, show_hidden: bool = False) -> 
     anchor = ""
     if r.anchor_text:
         anchor = (f"<p style='color:{c['muted']};margin:8px 0 2px'>Texto comentado ou realçado:</p>"
-                  f"<div style='background:#F3F5F8;padding:8px;border-radius:6px'>{esc(r.anchor_text)}</div>")
+                  f"<div style='background:#F3F5F8;padding:8px;border-radius:6px'>{esc(r.anchor_text).replace(chr(10), '<br>')}</div>")
     thread = ""
     if r.kind in ("comentario", "resposta", "anotacao_pdf", "nota_celula"):
         items = ctx.engine.thread(r.segment_id)
@@ -149,7 +149,8 @@ def detail_html(ctx: AppContext, r: SearchResult, show_hidden: bool = False) -> 
             for t in items:
                 visible = t["visibility"] != "oculto" or show_hidden
                 who = t["author_raw"] if visible else "(autor oculto)"
-                lis.append(f"<li><b>{esc(who)}</b> <span style='color:{c['muted']}'>{esc(fmt_date(t['date']))}</span>: "
+                pad = 18 * (t["depth"] if "depth" in t.keys() else 0)
+                lis.append(f"<li style='margin-left:{pad}px'><b>{esc(who)}</b> <span style='color:{c['muted']}'>{esc(fmt_date(t['date']))}</span>: "
                            f"{esc(t['text']) if visible else '<i>conteúdo oculto</i>'}</li>")
             thread = f"<p style='font-weight:600;margin-top:12px'>Conversa do comentário</p><ul>{''.join(lis)}</ul>"
     if r.family == "email":
