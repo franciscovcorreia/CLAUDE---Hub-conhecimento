@@ -203,6 +203,10 @@ def pptx_gim_sandboxes() -> bytes:
     s2.placeholders[1].text = "Data centres e cloud computing: requisitos de eficiência energética."
     prs.core_properties.author = "Carlos Costa"
     prs.core_properties.title = "GIM Contributions – AI Act e sandboxes de IA"
+    from datetime import datetime as _dt
+    prs.core_properties.created = _dt(2026, 3, 9, 10, 0)
+    prs.core_properties.modified = _dt(2026, 3, 11, 10, 0)
+    prs.core_properties.last_modified_by = "Carlos Costa"
     buf = io.BytesIO()
     prs.save(buf)
     P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
@@ -277,6 +281,20 @@ def eml_cabos(attachment: bytes) -> bytes:
     return msg.as_bytes()
 
 
+def eml_cabos_resposta() -> bytes:
+    msg = EmailMessage()
+    msg["From"] = "Paulo Serra <ps@exemplo.invalid>"
+    msg["To"] = "Francisco Correia <fc@exemplo.invalid>"
+    msg["Subject"] = "RE: Contributos GIN – cabos submarinos e estações de amarração"
+    msg["Date"] = "Wed, 14 Jan 2026 09:00:00 +0000"
+    msg["Message-ID"] = "<exemplo-cabos-002@exemplo.invalid>"
+    msg["In-Reply-To"] = "<exemplo-cabos-001@exemplo.invalid>"
+    msg["References"] = "<exemplo-cabos-001@exemplo.invalid>"
+    msg.set_content(f"{MARK}\n\nConcordo com a proposta. Sugiro acrescentar a referência à proteção física dos "
+                    "cabos submarinos nas zonas costeiras.\n\nCumprimentos,\nPaulo Serra\n")
+    return msg.as_bytes()
+
+
 def msg_centros_dados() -> bytes:
     dt = datetime(2026, 2, 3, 14, 30, tzinfo=timezone.utc)
     ft = int((dt - datetime(1601, 1, 1, tzinfo=timezone.utc)).total_seconds() * 10_000_000)
@@ -323,6 +341,7 @@ def generate(dest: str | Path, *, with_legacy: bool = True) -> Path:
     _w(A / "Arquivo_Excluir" / "EXEMPLO_Rascunho_a_excluir.txt", f"{MARK}\nRascunho sobre 5G que deve ser excluído.")
     _w(B / "Inteligencia_Artificial" / "Agentes" / "EXEMPLO_Matriz_Comentarios_Agentes_IA.xlsx", xlsx_agentes())
     _w(B / "Cabos_Submarinos" / "EXEMPLO_Email_Cabos_Submarinos.eml", eml_cabos(docx_anexo_cabos()))
+    _w(B / "Cabos_Submarinos" / "Respostas" / "EXEMPLO_Email_Cabos_Resposta.eml", eml_cabos_resposta())
     _w(B / "Centros_Dados" / "EXEMPLO_Email_Centros_Dados.msg", msg_centros_dados())
     _w(C / "CIG" / "EXEMPLO_Contributo_CIG_Consulta_Publica_Drones.docx", docx_cig_drones())
     _w(C / "CIG" / "EXEMPLO_Nota_reuniao_CIG.txt",

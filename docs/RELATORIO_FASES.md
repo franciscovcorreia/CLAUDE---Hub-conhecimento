@@ -1,5 +1,52 @@
 # Relatório de progresso por fase
 
+## Versão 0.2.0 (Prompt 02 e regras adicionais de arquitetura)
+
+Análise prévia: o repositório já cumpria a maior parte do Prompt 02 (versão 0.1.0, descrita mais abaixo). Foram
+implementadas as diferenças encontradas:
+
+| Requisito | Implementação | Teste |
+|---|---|---|
+| Regras de arquitetura 1 a 5 | `CLAUDE.md`; `.gitignore` rigoroso; teste de higiene do repositório; bloqueio de comunicações configurável nas Definições; LibreOffice sem rede | test_repository_hygiene.py, test_security.py |
+| Uso sem administrador | ZIP portátil e instalador por utilizador; modo portátil com pasta `dados`; avaliação do Streamlit em INSTALACAO.md | CI (construção) |
+| `author_allowlist.yaml` editável | Pasta `config/` dos dados, migração da versão anterior | test_authors.py |
+| `priority_document_patterns.yaml` editável | Classificador guiado pelo ficheiro; variantes aprovadas acrescentadas ao ficheiro | test_classify.py |
+| Quatro níveis de confiança; sigla isolada não classifica | forte, provável, possível, não confirmada | test_classify.py |
+| Dashboard (Página 1) | Estado geral, 7 indicadores, gráficos de temas e de evolução anual | test_ui.py |
+| Pesquisa (Página 2) | Filtro por documento, filtro GIM/GIN/CIG, ordenação por relevância ou data | test_search.py, test_ui.py |
+| Detalhe do contributo (Página 3) | Painel e janela própria; mensagens da mesma conversa | test_ui.py |
+| Biblioteca (Página 4) | Subpastas, formatos encontrados e documentos prioritários por pasta | test_library_scanner.py |
+| Gestão temática (Página 6) | Criar, editar e remover temas, conceitos e sinónimos (`taxonomia.yaml`) | manual (capturas) |
+| Documentos novos (Página 7) | Leitura local, temas, termos e contributos históricos relacionados | test_related.py, test_ui.py |
+| Fórmulas Excel | Fórmula registada na localização de cada célula calculada | test_extractors.py |
+| Relações entre mensagens | Conversa por Message-ID, In-Reply-To, References (EML) ou cabeçalhos/tópico (MSG) | test_search.py |
+
+Resultado real da execução local (Linux, Python 3.13, LibreOffice disponível):
+
+```
+129 passed, 1 skipped
+SKIPPED tests/test_library_scanner.py: junções (junctions) só existem no Windows
+```
+
+| Ficheiro | Testes |
+|---|---|
+| test_authors.py | 11 |
+| test_classify.py | 30 |
+| test_extractors.py | 17 |
+| test_indexing.py | 13 |
+| test_library_scanner.py | 16 |
+| test_related.py | 1 |
+| test_repository_hygiene.py | 15 |
+| test_search.py | 21 |
+| test_security.py | 5 |
+| test_ui.py | 1 |
+
+Resultados no GitHub Actions da versão 0.2.0: ver o fim deste ficheiro.
+
+---
+
+## Versão 0.1.0
+
 Data: 2 de dezembro de 2026. Versão 0.1.0. Desenvolvimento feito com dados fictícios apenas.
 
 ## Fase A: estrutura técnica e configuração

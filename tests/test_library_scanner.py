@@ -194,3 +194,12 @@ def test_atualizar_pasta_individual(config, conn, tmp_path, tree_factory):
 
 def test_scan_stats_dataclass():
     assert ScanStats().seen == 0
+
+
+def test_resumo_da_pasta_formatos_subpastas_prioritarios(indexed):
+    from knowledge_hub.indexing.library import Library
+    info = {f.path.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]: f for f in Library(indexed["conn"]).folders()}
+    a = info["Pasta_A_Inovacao"]
+    assert a.formats.get(".docx") == 2 and a.formats.get(".pdf") == 1
+    assert a.subfolders >= 8  # 5G, 2026, Consultas, Espectro, Nivel_5, Nivel_6, Copia, IA, Sandboxes
+    assert a.priority_count >= 3 and "DOCX 2" in a.formats_text

@@ -45,6 +45,11 @@ def default_home() -> Path:
     env = os.environ.get("KNOWLEDGE_HUB_HOME")
     if env:
         return Path(env)
+    # modo portátil: pasta "dados" junto ao executável (ex.: versão ZIP numa pasta pessoal ou pen cifrada)
+    if getattr(sys, "frozen", False):
+        portable = Path(sys.executable).resolve().parent / "dados"
+        if portable.is_dir():
+            return portable
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
         return Path(base) / APP_ID

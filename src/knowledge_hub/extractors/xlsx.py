@@ -56,6 +56,30 @@ def _threaded_comments(z) -> dict[str, list[dict]]:
     return out
 
 
+def _formulas(path: str, max_mb: int = 40) -> dict[tuple[str, str], str]:
+    """Fórmulas por (folha, célula), lidas em modo de leitura rápida."""
+    import os
+
+    import openpyxl
+    if os.path.getsize(path) > max_mb * 1024 * 1024:
+        return {}
+    out = {}
+    try:
+        wb = openpyxl.load_workbook(path, read_only=True, data_only=False)
+    except Exception:  # noqa: BLE001
+        return {}
+    try:
+        for ws in wb.worksheets:
+            for row in ws.iter_rows():
+                for c in row:
+                    v = getattr(c, "value", None)
+                    if isinstance(v, str) and v.startswith("=") and getattr(c, "coordinate", None):
+                        out[(ws.title, c.coordinate)] = v
+    finally:
+        wb.close()
+    return out
+
+
 def extract(path: str, ctx=None) -> ExtractedDocument:
     import openpyxl
 
@@ -65,6 +89,7 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
         threaded = _threaded_comments(z)
     try:
         wb = openpyxl.load_workbook(path, read_only=False, data_only=True)
+        formulas = _formulas(path)
     except Exception as e:  # noqa: BLE001
         raise ExtractionError(f"Não foi possível abrir o livro Excel: {e}") from e
     segments: list[Segment] = []
@@ -101,8 +126,11 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
                     loc = f"Folha «{ws.title}», célula {cell.coordinate}"
                     if col_name and col_name != text:
                         loc += f" (coluna «{col_name}»)"
+                    f = formulas.get((ws.title, cell.coordinate))
+                    if f:
+                        loc += f"; valor calculado pela fórmula {f}"
                     segments.append(Segment(kind="celula", text=text, sheet=ws.title, cell=cell.coordinate,
-                                            location=loc))
+                                            location=loc, extra={"formula": f} if f else {}))
                 if partial:
                     break
             for t in threaded.get(ws.title, []):
@@ -120,6 +148,9 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
                 break
     finally:
         wb.close()
+    if formulas:
+        notes.append(f"{len(formulas)} célula(s) com fórmula: indexado o valor calculado guardado no ficheiro; "
+                     "a fórmula fica registada na localização.")
     return ExtractedDocument(
         title=props.get("title", ""), author=props.get("creator", ""),
         last_modified_by=props.get("lastModifiedBy", ""), company=props.get("Company", ""),

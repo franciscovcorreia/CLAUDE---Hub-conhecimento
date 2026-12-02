@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -216,6 +216,24 @@ def init_schema(conn: sqlite3.Connection) -> None:
         raise RuntimeError("A versão do SQLite incluída no Python não suporta FTS5.")
     conn.executescript(SCHEMA)
     conn.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
+    migrate(conn)
+
+
+MIGRATIONS = {
+    # versão 2: relações entre mensagens de correio
+    2: [("documents", "thread_key", "TEXT"), ("documents", "message_id", "TEXT")],
+}
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    """Acrescenta colunas novas a bases de dados criadas por versões anteriores (sem perda de dados)."""
+    for _version, cols in sorted(MIGRATIONS.items()):
+        for table, col, ctype in cols:
+            existing = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+            if col not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ctype}")
+    conn.execute("CREATE INDEX IF NOT EXISTS ix_documents_thread ON documents(thread_key)")
+    conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
 
 
 def mark_interrupted_runs(conn: sqlite3.Connection) -> int:

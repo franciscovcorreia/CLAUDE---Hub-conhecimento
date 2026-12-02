@@ -10,36 +10,67 @@ empacotada com PyInstaller. Foi mantida a arquitetura proposta, por ser a mais a
 | Funcionamento local e sem Internet | Processo único, ficheiro SQLite local | Elasticsearch/OpenSearch, Solr (servidor Java, manutenção pesada para uma equipa); Tantivy/Whoosh (sem transações nem SQL para filtros) |
 | Pesquisa textual | SQLite FTS5, `unicode61 remove_diacritics 2`, BM25 com pesos por coluna | Pesquisa vetorial (exige modelo de embeddings; adiada, ver 9) |
 | Morfologia PT/EN | Radicais Snowball (português e inglês) numa coluna própria do índice | Lematizadores spaCy (modelos grandes, sem ganho claro para pesquisa) |
-| Interface Windows | PySide6 (LGPL) | Electron/aplicação web local (servidor HTTP local, maior superfície de ataque) |
-| Distribuição | PyInstaller + Inno Setup, instalação por utilizador | MSIX (assinatura obrigatória) |
+| Interface Windows | PySide6 (LGPL) | Electron/aplicação web local; Streamlit (servidor HTTP local, telemetria por defeito, sem diálogos nativos; ver INSTALACAO.md) |
+| Distribuição sem administrador | ZIP portátil e instalador Inno Setup por utilizador | MSIX (assinatura obrigatória); instalação por máquina (exige administrador) |
 
 ## 2. Módulos
 
 ```
 src/knowledge_hub/
-  config.py            Definições, autores e taxonomia (JSON locais)
-  security.py          Bloqueio de ligações de rede no processo
+  app.py, __main__.py   Arranque (bloqueio de rede, registos, janela)
+  config.py             Definições e ficheiros YAML editáveis (autores, padrões, taxonomia)
+  security.py           Bloqueio de comunicações externas
+  resources/            Configuração por defeito (YAML)
   core/
-    models.py          Segment, ExtractedDocument, tipos de conteúdo e de autoria
-    text.py            Normalização, deteção de língua, radicais
-    authors.py         Correspondência de autores autorizados
-    taxonomy.py        Temas e conceitos equivalentes
-    classify.py        Deteção de contributos GIM/GIN/DGII-GIN/CIG
-    entities.py        Entidades e referências normativas
-  extractors/          Um módulo por família de formatos (ver 4)
+    models.py           Segment, ExtractedDocument, tipos de conteúdo e de autoria
+    text.py             Normalização, língua, radicais
+    authors.py          Identificação de autores autorizados
+    classify.py         Documentos prioritários GIM/GIN/DGII-GIN/CIG
+    taxonomy.py         Temas e sinónimos
+    entities.py         Entidades e referências normativas
+  extractors/           Leitura e extração por formato (texto, comentários, alterações)
   indexing/
-    library.py         Pastas, exclusões, limpeza de órfãos
-    scanner.py         Leitura recursiva, ligações, erros de acesso
-    analysis.py        Autoria, temas, relevância, visibilidade, sugestões de termos
-    service.py         Indexação incremental, deduplicação, retoma, anexos
-  search/engine.py     Tradução da pesquisa para FTS5, filtros, justificação, agrupamento
-  storage/db.py        Esquema, integridade, cópias de segurança
-  ui/                  Janela principal e páginas (Qt)
-  demo/                Gerador de dados fictícios (inclui escritor OLE para .msg)
+    library.py          Gestão de pastas e exclusões
+    scanner.py          Leitura recursiva
+    analysis.py         Autoria, temas, relevância, visibilidade
+    service.py          Indexação incremental, deduplicação, retoma
+  search/engine.py      Pesquisa, filtros, justificação
+  services/related.py   Análise de documentos novos
+  storage/db.py         Base de dados, migrações, integridade, cópias de segurança
+  ui/                   Interface (uma página por ficheiro, detalhe e gráficos reutilizáveis)
+  demo/                 Dados fictícios de demonstração e teste
 ```
 
-A interface não acede diretamente aos ficheiros: usa os serviços `Library`, `IndexService` e `SearchEngine`,
-que também são usados pelos testes.
+Correspondência com a organização sugerida no Prompt 02, que foi adaptada para evitar pacotes com um único
+ficheiro:
+
+| Sugerido | Implementado |
+|---|---|
+| app/, ui/ | `app.py`, `ui/` |
+| config/ | `config.py` + `resources/*.yaml` (por defeito) + `config/` na pasta de dados (em uso) |
+| database/ | `storage/db.py` |
+| ingestion/ | `indexing/library.py`, `indexing/scanner.py`, `indexing/service.py` |
+| extractors/ | `extractors/` |
+| authors/ | `core/authors.py` |
+| classification/ | `core/classify.py`, `core/taxonomy.py`, `core/entities.py` |
+| search/ | `search/engine.py` |
+| services/ | `services/related.py`, `indexing/service.py` |
+| logs/ | pasta `logs/` na pasta de dados (registos rotativos) e tabelas `runs`/`errors` (auditoria) |
+| tests/, docs/, scripts/ | idem |
+
+A interface não acede diretamente aos ficheiros: usa `Library`, `IndexService`, `SearchEngine` e
+`analyse_new_document`, que também são usados pelos testes.
+
+### Configuração editável sem alterar o código
+
+| Ficheiro (pasta `config/` dos dados) | Conteúdo | Edição |
+|---|---|---|
+| `author_allowlist.yaml` | Autores autorizados, variantes, iniciais, e-mails | Página Autores ou editor de texto |
+| `priority_document_patterns.yaml` | Siglas de grupo, expressões de contributo, pesos por zona, limiares | Editor de texto; variantes aprovadas na Gestão temática |
+| `taxonomia.yaml` | Temas, conceitos e sinónimos | Página Gestão temática ou editor de texto |
+
+Na primeira utilização são copiados de `src/knowledge_hub/resources/`. A versão 0.1 (JSON) é migrada
+automaticamente.
 
 ## 3. Modelo de dados (SQLite)
 
@@ -97,19 +128,21 @@ Alterar a lista de autores reaplica as regras a todo o índice sem reler os fich
 
 ## 6. Classificação GIM/GIN/DGII-GIN/CIG
 
-Pontuação por evidências em zonas com pesos: nome do ficheiro (4), título e assunto (3), metadados (3),
-cabeçalhos e primeiras páginas (2), conteúdo integral (1, limitado a 3 ocorrências). Os acrónimos só contam em
-maiúsculas no corpo do texto. São procuradas expressões de contributo (contributo(s), contribution(s),
-resposta(s) a consulta, consultation response, position paper, documento de posição, parecer, comentários
-consolidados, contributo técnico, nota técnica, observações) e de consulta pública. Separadores `_ - .` no nome
-do ficheiro são normalizados.
+Os padrões estão em `priority_document_patterns.yaml`. A pontuação soma evidências por zona com pesos: nome do
+ficheiro (4), título e assunto (3), metadados (3), cabeçalhos e primeiras páginas (2), conteúdo integral (1,
+limitado a 3 ocorrências). As siglas só contam em maiúsculas no corpo do texto. GIM, GIN, DGII-GIN e CIG são
+classificados separadamente; CIG é marcado como ambíguo.
 
-- Institucional: grupo GIM/GIN/DGII-GIN numa zona forte e (expressão de contributo ou documento com ≥ 300
-  palavras); e-mails não são documentos autónomos (os anexos são avaliados separadamente).
-- CIG: tratado como ambíguo; só é institucional com expressão de contributo/consulta em zona forte.
-- Candidato: evidência parcial (confiança baixa), listado para revisão.
-- Toda a evidência fica registada e é visível na interface; decisões manuais prevalecem.
-- Novas variantes encontradas nos nomes de ficheiros são propostas como termos de classificação.
+| Nível | Regra | Institucional |
+|---|---|---|
+| Correspondência forte | Sigla numa zona forte e contexto de contributo (≥ 2) numa zona forte | Sim |
+| Correspondência provável | Sigla numa zona forte e contexto só no corpo; sigla só no corpo com contexto forte; CIG com contexto forte | Sim |
+| Possível correspondência | Sigla numa zona forte em documento extenso sem contexto; contexto sem sigla; mensagens de correio | Não |
+| Correspondência não confirmada | Sigla sem qualquer contexto | Não |
+
+Uma sigla isolada nunca classifica um documento como contributo. A evidência fica registada e é visível; as
+decisões manuais (confirmar ou rejeitar) prevalecem e são guardadas por hash do conteúdo. A classificação é
+independente do filtro de autores. Variantes encontradas nos nomes de ficheiros são propostas para aprovação.
 
 ## 7. Pesquisa
 
@@ -144,6 +177,10 @@ Todas executadas no computador, sem APIs externas:
 - Deteção de quase-duplicados (MinHash) entre versões de documentos.
 
 ## 10. Segurança
+
+- Regras do projeto em `CLAUDE.md`: o GitHub serve só para código; nada de documentos, bases de dados, registos
+  ou cópias no repositório (`.gitignore` rigoroso e teste `test_repository_hygiene.py`).
+- Bloqueio de comunicações externas configurável (ativo por defeito); o LibreOffice é executado sem rede.
 
 - Sem módulos de rede no código (teste automático) e bloqueio de ligações não locais no processo.
 - XML sem entidades externas (proteção XXE, testada), limites de tamanho e de descompressão.

@@ -14,6 +14,19 @@ CIG, e permite pesquisar esse conhecimento com citação original e referência 
 - A aplicação bloqueia ligações de rede feitas pelo próprio processo e não inclui telemetria.
 - Um teste automático garante que o código não importa módulos de rede.
 
+## Sem privilégios de administrador
+
+- **Versão portátil**: extrair `KnowledgeHub-Portatil-<versão>.zip` e abrir `KnowledgeHub.exe`.
+- **Instalador por utilizador**: `KnowledgeHub-Instalador-<versão>.exe` instala em `%LOCALAPPDATA%`.
+
+Ambos são gerados pelo GitHub Actions (artefacto «KnowledgeHub-Windows»). Ver [docs/INSTALACAO.md](docs/INSTALACAO.md),
+incluindo a avaliação do Streamlit e as políticas AppLocker/WDAC.
+
+## Regras do projeto
+
+Ver [CLAUDE.md](CLAUDE.md): o GitHub serve apenas para o código; documentos, bases de dados, registos e cópias
+de segurança nunca entram no repositório; execução integral no Windows; bloqueio de comunicações externas.
+
 ## Início rápido (a partir do código-fonte)
 
 Requisitos: Windows 10 ou 11 e Python 3.10 ou superior.

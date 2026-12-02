@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QFileDia
 
 from ..config import Settings
 from ..core.authors import AuthorRegistry
-from ..core.classify import DOC_KIND_LABELS
+from ..core.classify import CONFIDENCE_LABELS, DOC_KIND_LABELS, Classifier
 from ..core.models import FAMILY_LABELS
 from ..extractors import ocr
 from ..extractors.legacy import find_soffice
@@ -98,17 +98,25 @@ class DocumentsPage(Page):
 
 # ---------------------------------------------------------------------------
 class InstitutionalPage(Page):
+    SCOPES = [
+        ("Contributos institucionais (correspondência forte ou provável)", "d.is_institutional=1"),
+        ("A validar: correspondência provável", "d.class_confidence='provável'"),
+        ("A validar: possível correspondência", "d.class_confidence='possível'"),
+        ("Correspondência não confirmada (sigla sem contexto)", "d.class_confidence='não confirmada'"),
+        ("Decisões manuais", "d.class_override IS NOT NULL"),
+        ("Todos com alguma evidência", "d.class_confidence IS NOT NULL"),
+    ]
+
     def __init__(self, ctx: AppContext):
-        super().__init__(ctx, "Contributos institucionais",
-                         "Documentos autónomos identificados como contributos GIM, GIN, DGII-GIN ou CIG, e candidatos "
-                         "a rever. A classificação considera o nome do ficheiro, título, cabeçalhos, primeiras páginas, "
-                         "conteúdo e metadados. Pode confirmar ou rejeitar cada caso.")
+        super().__init__(ctx, "Contributos institucionais GIM / GIN / CIG",
+                         "Documentos autónomos identificados como contributos GIM, GIN, DGII-GIN ou CIG. A classificação "
+                         "considera o nome do ficheiro, título, cabeçalhos, primeiras páginas, conteúdo e metadados, e "
+                         "nunca apenas a sigla isolada. Valide os casos duvidosos com Confirmar ou Rejeitar.")
         self.scope = QComboBox()
-        self.scope.addItem("Identificados como contributos institucionais", "inst")
-        self.scope.addItem("Candidatos a rever (confiança baixa)", "cand")
-        self.scope.addItem("Todos com alguma evidência", "all")
+        for label, where in self.SCOPES:
+            self.scope.addItem(label, where)
         self.scope.currentIndexChanged.connect(self.refresh)
-        b_ok = QPushButton(icon("check"), " Confirmar como contributo")
+        b_ok = QPushButton(icon("check"), " Confirmar")
         b_ok.clicked.connect(lambda: self.decide("confirmado"))
         b_no = QPushButton(icon("x"), " Rejeitar")
         b_no.clicked.connect(lambda: self.decide("rejeitado"))
@@ -116,13 +124,22 @@ class InstitutionalPage(Page):
         b_auto.clicked.connect(lambda: self.decide(None))
         b_open = QPushButton(icon("open"), " Abrir documento")
         b_open.clicked.connect(self.open_doc)
-        b_search = QPushButton(icon("search"), " Pesquisar neste tipo")
-        b_search.clicked.connect(lambda: ctx.search_requested.emit({"text": "", "label": "institucional"}))
+        b_search = QPushButton(icon("search"), " Pesquisar contributos deste documento")
+        b_search.clicked.connect(self.search_doc)
         self.root.addLayout(row_layout(self.scope, b_ok, b_no, b_auto, b_open, b_search))
+        b_pat = QPushButton("Abrir ficheiro de padrões…")
+        b_pat.setToolTip("priority_document_patterns.yaml: expressões e pesos usados na identificação.")
+        b_pat.clicked.connect(self.open_patterns)
+        b_reload = QPushButton(icon("refresh"), " Aplicar padrões (reindexar tudo)")
+        b_reload.clicked.connect(self.reapply)
+        self.count = QLabel("")
+        self.count.setObjectName("Muted")
+        self.root.addLayout(row_layout(b_pat, b_reload, self.count))
         split = QSplitter(Qt.Vertical)
         self.table = make_table(["Documento", "Classificação", "Tipo documental", "Confiança", "Pontuação",
-                                 "Autor (metadados)", "Caminho completo"])
+                                 "Autoria", "Caminho completo"])
         self.table.itemSelectionChanged.connect(self.show_evidence)
+        self.table.itemDoubleClicked.connect(lambda *_: self.open_doc())
         split.addWidget(self.table)
         self.evidence = QTextBrowser()
         split.addWidget(self.evidence)
@@ -130,10 +147,7 @@ class InstitutionalPage(Page):
         self.root.addWidget(split, 1)
 
     def refresh(self):
-        scope = self.scope.currentData()
-        where = {"inst": "d.is_institutional=1",
-                 "cand": "d.is_institutional=0 AND d.class_confidence IS NOT NULL",
-                 "all": "d.class_confidence IS NOT NULL"}[scope]
+        where = self.scope.currentData()
         rows = self.ctx.conn.execute(
             "SELECT d.id, d.title, d.labels, d.doc_kind, d.class_confidence, d.class_score, d.meta_author, "
             "d.author_status, d.parent_id, d.attachment_name, "
@@ -142,12 +156,14 @@ class InstitutionalPage(Page):
         out = []
         for r in rows:
             name = r["attachment_name"] or os.path.basename(r["path"] or "")
-            author = r["meta_author"] if r["author_status"] == "autorizado" else (
-                "Autoria individual não identificada" if r["author_status"] == "desconhecido" else "Autor não autorizado")
+            author = r["meta_author"] if r["author_status"] == "autorizado" else "Autoria individual não identificada"
             out.append([name + (f" · {r['title']}" if r["title"] else ""), "/".join(json.loads(r["labels"] or "[]")),
-                        DOC_KIND_LABELS.get(r["doc_kind"] or "", ""), r["class_confidence"] or "",
-                        r["class_score"], author, (r["path"] or "") + (f" » anexo {r['attachment_name']}" if r["attachment_name"] else "")])
+                        DOC_KIND_LABELS.get(r["doc_kind"] or "", ""),
+                        CONFIDENCE_LABELS.get(r["class_confidence"] or "", r["class_confidence"] or ""),
+                        r["class_score"], author,
+                        (r["path"] or "") + (f" » anexo {r['attachment_name']}" if r["attachment_name"] else "")])
         fill_table(self.table, out, [r["id"] for r in rows])
+        self.count.setText(f"{len(rows)} documento(s)")
         self.evidence.setHtml("<p style='color:#56616F'>Selecione um documento para ver a evidência da classificação.</p>")
 
     def show_evidence(self):
@@ -159,7 +175,7 @@ class InstitutionalPage(Page):
         items = "".join(f"<li><b>{esc(e['zona'])}</b> · {esc(e['tipo'])}: {esc(e['valor'])}<br>"
                         f"<span style='color:#56616F'>{esc(e['excerto'])}</span></li>" for e in ev)
         ov = f"<p><b>Decisão manual:</b> {esc(r['class_override'])}</p>" if r["class_override"] else ""
-        self.evidence.setHtml(f"{ov}<p><b>Evidência encontrada</b></p><ul>{items}</ul>")
+        self.evidence.setHtml(f"{ov}<p><b>Evidência encontrada</b></p><ul>{items or '<li>Sem evidência.</li>'}</ul>")
 
     def decide(self, decision):
         did = selected_data(self.table)
@@ -169,17 +185,43 @@ class InstitutionalPage(Page):
         self.refresh()
         self.ctx.data_changed.emit()
 
+    def _path(self, did):
+        r = self.ctx.conn.execute("SELECT path FROM files WHERE document_id=(SELECT COALESCE(parent_id,id) FROM "
+                                  "documents WHERE id=?) LIMIT 1", (did,)).fetchone()
+        return r[0] if r else None
+
     def open_doc(self):
         did = selected_data(self.table)
-        if did is None:
-            return
-        r = self.ctx.conn.execute("SELECT path FROM files WHERE document_id=(SELECT COALESCE(parent_id,id) FROM documents "
-                                  "WHERE id=?) LIMIT 1", (did,)).fetchone()
-        if r:
+        p = self._path(did) if did is not None else None
+        if p:
             try:
-                open_path(r[0])
+                open_path(p)
             except (OSError, FileNotFoundError) as e:
                 warn(self, "Abrir", str(e))
+
+    def search_doc(self):
+        did = selected_data(self.table)
+        p = self._path(did) if did is not None else None
+        if p:
+            self.ctx.search_requested.emit({"text": "", "document": os.path.basename(p)})
+
+    def open_patterns(self):
+        path = self.ctx.config.ensure_user_file("priority_document_patterns.yaml")
+        try:
+            open_path(str(path))
+        except OSError as e:
+            warn(self, "Padrões", f"{e}\n\nFicheiro: {path}")
+
+    def reapply(self):
+        try:
+            Classifier(self.ctx.config.load_patterns())
+        except Exception as e:  # noqa: BLE001
+            warn(self, "Padrões", f"O ficheiro de padrões tem um erro e não foi aplicado:\n{e}")
+            return
+        if ask(self, "Aplicar padrões", "Os documentos serão analisados de novo com os padrões atuais. "
+                                        "As decisões manuais são mantidas. Continuar?"):
+            self.ctx.service.force_reindex()
+            self.ctx.navigate.emit("biblioteca:resume")
 
 
 # ---------------------------------------------------------------------------
@@ -269,13 +311,32 @@ class ProcessingPage(Page):
 # ---------------------------------------------------------------------------
 class ThemesPage(Page):
     def __init__(self, ctx: AppContext):
-        super().__init__(ctx, "Temas e termos",
-                         "Taxonomia temática em português e inglês. Os termos sugeridos a partir dos documentos só "
-                         "passam a ser usados depois de aprovados. As alterações aplicam-se na próxima reindexação.")
+        super().__init__(ctx, "Gestão temática",
+                         "Temas, conceitos e sinónimos em português e inglês. Cada linha de um tema é um conceito com "
+                         "termos equivalentes, usados como sinónimos na pesquisa. Os termos sugeridos a partir dos "
+                         "documentos só são usados depois de aprovados. Após alterar, use «Reindexar tudo».")
         split = QSplitter(Qt.Horizontal)
+        left = QWidget()
+        ll = QVBoxLayout(left)
+        ll.setContentsMargins(0, 0, 0, 0)
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Tema / conceitos equivalentes"])
-        split.addWidget(self.tree)
+        self.tree.setHeaderLabels(["Tema / conceito (termos equivalentes separados por ;)"])
+        self.tree.itemDoubleClicked.connect(lambda *_: self.edit_item())
+        ll.addWidget(self.tree, 1)
+        b_t = QPushButton(icon("plus"), " Novo tema")
+        b_t.clicked.connect(self.new_theme)
+        b_c = QPushButton(icon("plus"), " Novo conceito")
+        b_c.clicked.connect(self.new_concept)
+        b_e = QPushButton("Editar")
+        b_e.clicked.connect(self.edit_item)
+        b_r = QPushButton(icon("x"), " Remover")
+        b_r.setObjectName("Danger")
+        b_r.clicked.connect(self.remove_item)
+        b_f = QPushButton("Abrir ficheiro…")
+        b_f.setToolTip("taxonomia.yaml na pasta de dados")
+        b_f.clicked.connect(lambda: self._open_file("taxonomia.yaml"))
+        ll.addLayout(row_layout(b_t, b_c, b_e, b_r, b_f))
+        split.addWidget(left)
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
@@ -293,20 +354,32 @@ class ThemesPage(Page):
         b_ok.clicked.connect(self.approve)
         b_no = QPushButton(icon("x"), " Rejeitar")
         b_no.clicked.connect(self.reject)
-        b_new = QPushButton(icon("plus"), " Novo termo…")
-        b_new.clicked.connect(self.new_term)
-        rl.addLayout(row_layout(b_ok, b_no, b_new))
+        rl.addLayout(row_layout(b_ok, b_no))
         split.addWidget(right)
-        split.setSizes([420, 620])
+        split.setSizes([560, 560])
         self.root.addWidget(split, 1)
 
+    # taxonomia -----------------------------------------------------------
+    def _tax(self) -> dict:
+        return self.ctx.config.load_taxonomy()
+
+    def _save(self, tax: dict):
+        self.ctx.config.save_taxonomy(tax)
+        self.ctx.reload()
+        self.refresh()
+
     def refresh(self):
+        expanded = {self.tree.topLevelItem(i).data(0, Qt.UserRole) for i in range(self.tree.topLevelItemCount())
+                    if self.tree.topLevelItem(i).isExpanded()}
         self.tree.clear()
-        for t in self.ctx.taxonomy.themes:
-            it = QTreeWidgetItem([t["label"]])
-            for c in t.get("concepts", []):
-                QTreeWidgetItem(it, [" · ".join(c)])
+        for t in self._tax()["themes"]:
+            it = QTreeWidgetItem([f"{t['label']}  ({len(t['concepts'])})"])
+            it.setData(0, Qt.UserRole, t["id"])
+            for i, c in enumerate(t["concepts"]):
+                ch = QTreeWidgetItem(it, ["; ".join(c)])
+                ch.setData(0, Qt.UserRole, (t["id"], i))
             self.tree.addTopLevelItem(it)
+            it.setExpanded(t["id"] in expanded)
         rows = self.ctx.conn.execute(
             "SELECT id, term, count, doc_count, example FROM term_suggestions WHERE status='pendente' AND category=? "
             "AND (doc_count >= 2 OR count >= 5 OR category='classificacao') ORDER BY doc_count DESC, count DESC LIMIT 500",
@@ -314,15 +387,94 @@ class ThemesPage(Page):
         fill_table(self.sugg, [[r["term"], r["count"], r["doc_count"], (r["example"] or "")[:160]] for r in rows],
                    [r["id"] for r in rows])
 
-    def _custom(self):
-        return self.ctx.config.load_custom_taxonomy()
+    def _selected(self):
+        it = self.tree.currentItem()
+        return it.data(0, Qt.UserRole) if it else None
 
+    def _theme_of_selection(self, tax):
+        sel = self._selected()
+        tid = sel[0] if isinstance(sel, tuple) else sel
+        return next((t for t in tax["themes"] if t["id"] == tid), None)
+
+    def new_theme(self):
+        name, ok = QInputDialog.getText(self, "Novo tema", "Nome do tema:")
+        if not ok or not name.strip():
+            return
+        tax = self._tax()
+        from ..config import _slug
+        tid = _slug(name)
+        while any(t["id"] == tid for t in tax["themes"]):
+            tid += "_"
+        terms, ok = QInputDialog.getText(self, "Novo tema", "Termos equivalentes (separados por ;):", text=name.strip())
+        tax["themes"].append({"id": tid, "label": name.strip(),
+                              "concepts": [[x.strip() for x in terms.split(";") if x.strip()]] if ok and terms.strip() else []})
+        self._save(tax)
+
+    def new_concept(self):
+        tax = self._tax()
+        theme = self._theme_of_selection(tax)
+        if theme is None:
+            warn(self, "Novo conceito", "Selecione primeiro o tema.")
+            return
+        text, ok = QInputDialog.getText(self, f"Novo conceito em «{theme['label']}»",
+                                        "Termos equivalentes, separados por ponto e vírgula\n"
+                                        "(ex.: centros de dados; data centres; data centers):")
+        if ok and text.strip():
+            theme["concepts"].append([x.strip() for x in text.split(";") if x.strip()])
+            self._save(tax)
+
+    def edit_item(self):
+        tax = self._tax()
+        sel = self._selected()
+        if sel is None:
+            return
+        if isinstance(sel, tuple):
+            theme = next(t for t in tax["themes"] if t["id"] == sel[0])
+            text, ok = QInputDialog.getText(self, "Editar conceito", "Termos equivalentes (separados por ;):",
+                                            text="; ".join(theme["concepts"][sel[1]]))
+            if ok:
+                terms = [x.strip() for x in text.split(";") if x.strip()]
+                if terms:
+                    theme["concepts"][sel[1]] = terms
+                else:
+                    theme["concepts"].pop(sel[1])
+                self._save(tax)
+        else:
+            theme = next(t for t in tax["themes"] if t["id"] == sel)
+            name, ok = QInputDialog.getText(self, "Editar tema", "Nome do tema:", text=theme["label"])
+            if ok and name.strip():
+                theme["label"] = name.strip()
+                self._save(tax)
+
+    def remove_item(self):
+        tax = self._tax()
+        sel = self._selected()
+        if sel is None:
+            return
+        if isinstance(sel, tuple):
+            theme = next(t for t in tax["themes"] if t["id"] == sel[0])
+            if ask(self, "Remover conceito", f"Remover «{'; '.join(theme['concepts'][sel[1]])}»?"):
+                theme["concepts"].pop(sel[1])
+                self._save(tax)
+        else:
+            theme = next(t for t in tax["themes"] if t["id"] == sel)
+            if ask(self, "Remover tema", f"Remover o tema «{theme['label']}» e todos os seus conceitos?"):
+                tax["themes"] = [t for t in tax["themes"] if t["id"] != sel]
+                self._save(tax)
+
+    def _open_file(self, name):
+        path = self.ctx.config.ensure_user_file(name)
+        try:
+            open_path(str(path))
+        except OSError as e:
+            warn(self, "Abrir ficheiro", f"{e}\n\nFicheiro: {path}")
+
+    # sugestões ------------------------------------------------------------
     def approve(self):
         sid = selected_data(self.sugg)
         if sid is None:
             return
         term = self.ctx.conn.execute("SELECT term, category FROM term_suggestions WHERE id=?", (sid,)).fetchone()
-        custom = self._custom()
         if term["category"] == "classificacao":
             kinds = list(DOC_KIND_LABELS.items())
             choice, ok = QInputDialog.getItem(self, "Aprovar variante", f"Tipo documental para «{term['term']}»:",
@@ -330,17 +482,19 @@ class ThemesPage(Page):
             if not ok:
                 return
             kind = next(k for k, v in kinds if v == choice)
-            custom.setdefault("classification_terms", []).append({"term": term["term"], "doc_kind": kind, "weight": 2})
+            self.ctx.config.add_classification_phrase(term["term"], kind)
             self.ctx.conn.execute("UPDATE term_suggestions SET status='aprovado', theme_id=? WHERE id=?", (kind, sid))
         else:
-            labels = [t["label"] for t in self.ctx.taxonomy.themes]
+            tax = self._tax()
+            labels = [t["label"] for t in tax["themes"]]
             choice, ok = QInputDialog.getItem(self, "Aprovar termo", f"Tema para «{term['term']}»:", labels, 0, False)
             if not ok:
                 return
-            tid = next(t["id"] for t in self.ctx.taxonomy.themes if t["label"] == choice)
-            custom.setdefault("add_terms", {}).setdefault(tid, []).append([term["term"]])
-            self.ctx.conn.execute("UPDATE term_suggestions SET status='aprovado', theme_id=? WHERE id=?", (tid, sid))
-        self.ctx.config.save_custom_taxonomy(custom)
+            theme = next(t for t in tax["themes"] if t["label"] == choice)
+            theme["concepts"].append([term["term"]])
+            self.ctx.config.save_taxonomy(tax)
+            self.ctx.conn.execute("UPDATE term_suggestions SET status='aprovado', theme_id=? WHERE id=?",
+                                  (theme["id"], sid))
         self.ctx.reload()
         self.refresh()
 
@@ -349,22 +503,6 @@ class ThemesPage(Page):
         if sid is not None:
             self.ctx.conn.execute("UPDATE term_suggestions SET status='rejeitado' WHERE id=?", (sid,))
             self.refresh()
-
-    def new_term(self):
-        labels = [t["label"] for t in self.ctx.taxonomy.themes]
-        choice, ok = QInputDialog.getItem(self, "Novo termo", "Tema:", labels, 0, False)
-        if not ok:
-            return
-        text, ok = QInputDialog.getText(self, "Novo termo",
-                                        "Termo ou termos equivalentes, separados por ponto e vírgula:")
-        if not ok or not text.strip():
-            return
-        tid = next(t["id"] for t in self.ctx.taxonomy.themes if t["label"] == choice)
-        custom = self._custom()
-        custom.setdefault("add_terms", {}).setdefault(tid, []).append([x.strip() for x in text.split(";") if x.strip()])
-        self.ctx.config.save_custom_taxonomy(custom)
-        self.ctx.reload()
-        self.refresh()
 
 
 # ---------------------------------------------------------------------------
@@ -386,7 +524,12 @@ class AuthorsPage(Page):
         b_save = QPushButton(icon("check", "white"), " Guardar e aplicar ao índice")
         b_save.setObjectName("Primary")
         b_save.clicked.connect(self.save)
-        self.root.addLayout(row_layout(b_add, b_rm, b_save))
+        b_file = QPushButton("Abrir author_allowlist.yaml…")
+        b_file.setToolTip("A lista também pode ser editada diretamente no ficheiro, sem alterar o código.")
+        b_file.clicked.connect(self.open_file)
+        b_reload = QPushButton(icon("refresh"), " Recarregar do ficheiro")
+        b_reload.clicked.connect(self.reload_file)
+        self.root.addLayout(row_layout(b_add, b_rm, b_save, b_file, b_reload))
         lab = QLabel("Nomes encontrados nos documentos que não constam da lista")
         lab.setObjectName("SectionTitle")
         self.root.addWidget(lab)
@@ -415,6 +558,26 @@ class AuthorsPage(Page):
             "SELECT author_raw, COUNT(*) n FROM segments WHERE author_status='nao_autorizado' AND author_raw!='' "
             "GROUP BY author_raw ORDER BY n DESC LIMIT 500").fetchall()
         fill_table(self.unknown, [[r[0], r[1]] for r in rows])
+
+    def open_file(self):
+        path = self.ctx.config.ensure_user_file("author_allowlist.yaml")
+        try:
+            open_path(str(path))
+        except OSError as e:
+            warn(self, "Autores", f"{e}\n\nFicheiro: {path}")
+
+    def reload_file(self):
+        try:
+            authors = self.ctx.config.load_authors()
+        except Exception as e:  # noqa: BLE001
+            warn(self, "Autores", f"O ficheiro tem um erro e não foi aplicado:\n{e}")
+            return
+        s = self.ctx.config.settings
+        n = reapply_authors(self.ctx.conn, AuthorRegistry(authors, s.generic_author_names, s.allow_middle_names))
+        self.ctx.reload()
+        self.refresh()
+        self.ctx.data_changed.emit()
+        info(self, "Autores", f"Lista recarregada do ficheiro e aplicada ao índice ({n} nomes reavaliados).")
 
     def add_row(self):
         r = self.table.rowCount()
@@ -522,9 +685,19 @@ class SettingsPage(Page):
         self.font.setValue(s.font_point_size)
         self.font.setSuffix(" pt")
         form.addRow("Tamanho da letra:", self.font)
-        net = QLabel("Ligações de rede bloqueadas: a aplicação não comunica com serviços externos.")
-        net.setObjectName("Muted")
-        form.addRow("Confidencialidade:", net)
+        self.net = QCheckBox("Bloquear comunicações externas durante a execução (recomendado)")
+        self.net.setChecked(s.block_network)
+        self.net.setToolTip("Recusa qualquer ligação de rede a endereços que não sejam deste computador. "
+                            "A aplicação não precisa de rede para funcionar.")
+        form.addRow("Confidencialidade:", self.net)
+        from .. import security
+        net_state = QLabel("Estado atual: comunicações externas bloqueadas." if security.is_installed()
+                           else "Estado atual: bloqueio inativo nesta sessão.")
+        net_state.setObjectName("Muted")
+        form.addRow("", net_state)
+        b_cfg = QPushButton("Abrir pasta de configuração (ficheiros YAML)")
+        b_cfg.clicked.connect(lambda: open_path(str(ctx.config.config_dir)))
+        form.addRow("Configuração:", b_cfg)
         self.root.addLayout(form)
         b = QPushButton(icon("check", "white"), " Guardar definições")
         b.setObjectName("Primary")
@@ -547,10 +720,20 @@ class SettingsPage(Page):
         s.allow_middle_names = self.middle.isChecked()
         s.backup_before_indexing = self.backup.isChecked()
         s.backups_to_keep = self.keep.value()
+        changed_net = s.block_network != self.net.isChecked()
+        s.block_network = self.net.isChecked()
+        if changed_net and not s.block_network and not ask(
+                self, "Confidencialidade", "Desativar o bloqueio de comunicações externas? A aplicação não precisa de "
+                                           "rede; recomenda-se manter o bloqueio ativo."):
+            s.block_network = True
+            self.net.setChecked(True)
+            changed_net = False
         changed_font = s.font_point_size != self.font.value()
         s.font_point_size = self.font.value()
         self.ctx.config.save_settings()
         self.ocr_status.setText(ocr.status(s))
         found = find_soffice(s)
         self.lo_status.setText(f"LibreOffice detetado: {found}" if found else "LibreOffice não detetado.")
-        info(self, "Definições", "Definições guardadas." + (" O novo tamanho de letra aplica-se ao reiniciar." if changed_font else ""))
+        restart = changed_font or changed_net
+        info(self, "Definições", "Definições guardadas." + (" Algumas alterações aplicam-se ao reiniciar a aplicação."
+                                                            if restart else ""))

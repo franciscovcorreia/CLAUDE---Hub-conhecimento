@@ -55,3 +55,27 @@ def test_bloqueio_permite_ligacoes_locais():
         srv.close()
     finally:
         security.remove_network_guard()
+
+
+def test_definicao_de_bloqueio_ativa_por_defeito_e_configuravel(tmp_path):
+    from knowledge_hub.config import Config
+    cfg = Config(tmp_path)
+    assert cfg.settings.block_network is True
+    cfg.settings.block_network = False
+    cfg.save_settings()
+    assert Config(tmp_path).settings.block_network is False
+
+
+def test_libreoffice_executado_sem_acesso_a_rede(monkeypatch, tmp_path):
+    from knowledge_hub.extractors import legacy
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen.update(kw.get("env") or {})
+        class R:
+            returncode = 0
+        return R()
+
+    monkeypatch.setattr(legacy.subprocess, "run", fake_run)
+    legacy._convert_soffice("soffice", str(tmp_path / "a.doc"), "docx", str(tmp_path), block_network=True)
+    assert seen.get("HTTPS_PROXY") == "http://127.0.0.1:9"

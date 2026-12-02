@@ -9,7 +9,7 @@ import struct
 from datetime import datetime, timedelta
 
 from ..core.models import ExtractedDocument, ExtractionError
-from .email_common import body_segments, html_to_text
+from .email_common import body_segments, headers_from_transport, html_to_text, thread_key
 
 PR_SUBJECT = 0x0037
 PR_SENDER_NAME = 0x0C1A
@@ -21,6 +21,7 @@ PR_DISPLAY_CC = 0x0E03
 PR_BODY = 0x1000
 PR_HTML = 0x1013
 PR_TRANSPORT_HEADERS = 0x007D
+PR_CONVERSATION_TOPIC = 0x0070
 PR_CLIENT_SUBMIT_TIME = 0x0039
 PR_MESSAGE_DELIVERY_TIME = 0x0E06
 PR_ATTACH_LONG_FILENAME = 0x3707
@@ -89,6 +90,8 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
         if email and "@" not in email:
             email = ""  # endereço interno Exchange (X.500): não é útil para identificação
         sender = f"{name} <{email}>" if name and email else (name or email)
+        hdr = headers_from_transport(m.string(PR_TRANSPORT_HEADERS))
+        topic = m.string(PR_CONVERSATION_TOPIC)
         to = m.string(PR_DISPLAY_TO)
         cc = m.string(PR_DISPLAY_CC)
         fixed = m.fixed_props(32)
@@ -121,4 +124,7 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
                              header_text=subject, segments=segs, attachments=attachments,
                              notes=([f"Removido: {', '.join(info['partes_removidas'])}"] if info["partes_removidas"] else []),
                              extractor="msg-olefile",
-                             extra={"para": to, "cc": cc, "anexos": names, **info})
+                             extra={"para": to, "cc": cc, "anexos": names, "message_id": hdr.get("message-id", ""),
+                                    "in_reply_to": hdr.get("in-reply-to", ""), "references": hdr.get("references", ""),
+                                    "conversa": thread_key(hdr.get("message-id", ""), hdr.get("in-reply-to", ""),
+                                                           hdr.get("references", ""), topic or subject), **info})

@@ -3,107 +3,131 @@
 ## 1. Primeiros passos
 
 1. Abrir o Knowledge Hub.
-2. Em **Biblioteca**, clicar em **+ Adicionar pasta** e escolher uma pasta. Repetir para cada pasta que se
-   pretenda incluir (por exemplo, `C:\Documentos\Inovacao\5G`, `D:\Trabalho\Contributos\Inteligencia Artificial`).
-3. Confirmar a indexação. O progresso aparece na barra da página; pode continuar a usar a aplicação.
-4. Pesquisar em **Início** ou **Pesquisa**.
+2. No **Painel**, clicar em **+ Adicionar pasta** e escolher uma pasta no explorador do Windows. Repetir para
+   cada pasta (por exemplo, `C:\Documentos\Inovacao\5G`, `D:\Trabalho\Contributos\IA`,
+   `C:\Arquivo\Consultas Publicas`). As pastas anteriores mantêm-se.
+3. Confirmar a indexação. O progresso aparece na página Biblioteca; pode continuar a usar a aplicação.
+4. Pesquisar no Painel ou na página Pesquisa.
 
-Para experimentar sem documentos reais: **Início › Criar biblioteca de demonstração (dados fictícios)**.
+Para experimentar sem documentos reais: Biblioteca vazia › Painel › Biblioteca › «Criar biblioteca de
+demonstração», ou `python -m knowledge_hub.demo.generate <pasta>`. Os ficheiros de demonstração são fictícios e
+têm o prefixo `EXEMPLO_`.
 
-## 2. Biblioteca (pastas)
+## 2. Painel
 
-| Ação | Descrição |
-|---|---|
-| Adicionar pasta | Inclui a pasta e todas as subpastas, sem limite de profundidade |
-| Remover pasta | Retira a pasta do índice; os ficheiros no disco não são alterados |
-| Excluir subpasta… | Ignora uma subpasta da pasta selecionada (lista «Subpastas excluídas») |
-| Atualizar pasta | Processa apenas a pasta selecionada |
-| Atualizar toda a biblioteca | Processa todas as pastas; só lê ficheiros novos ou alterados |
-| Retomar indexação | Continua uma indexação interrompida (o número indica os ficheiros pendentes) |
-| Cancelar | Interrompe depois do ficheiro em curso; pode retomar mais tarde |
+Mostra o **estado geral da biblioteca** (atualizada, indexação incompleta, pastas indisponíveis, erros) e os
+indicadores: documentos identificados, documentos processados, contributos identificados (comentários,
+respostas, alterações, anotações e mensagens de autores autorizados), comentários extraídos (de qualquer autor),
+temas indexados, documentos prioritários GIM/GIN/CIG e última atualização.
 
-A tabela inferior mostra os documentos encontrados na pasta selecionada, o estado e a mensagem de erro, se
-existir. Pastas sobrepostas são aceites: cada ficheiro é processado uma vez e fica associado a ambas.
-Ligações simbólicas e junções do Windows não são seguidas (pode ativar-se em Definições).
+Gráficos: **temas com maior número de contributos** e **evolução dos contributos por ano**. Clicar numa barra
+abre a pesquisa com o tema ou o ano correspondente. Clicar no indicador de documentos prioritários abre a página
+Contributos GIM/GIN/CIG.
 
-Se uma pasta estiver indisponível (disco de rede desligado), os documentos já indexados são mantidos e a pasta
-fica com o estado «indisponível».
-
-## 3. Pesquisa
+## 3. Pesquisa documental
 
 Escreva os termos e prima Enter.
 
 | Sintaxe | Exemplo | Efeito |
 |---|---|---|
 | palavras | `cabos submarinos resiliência` | todas as palavras têm de ocorrer |
-| aspas | `"partilha de espectro"` | frase exata |
+| aspas | `"partilha de espectro"` | expressão exata |
 | OU / OR | `5G OU 6G` | qualquer dos termos |
 | hífen | `drones -U-space` | exclui o termo |
 | asterisco | `licenc*` | prefixo |
 
-A pesquisa ignora acentos e maiúsculas, reconhece formas flexionadas em português e inglês (rede, redes,
-networks) e expande os conceitos da taxonomia (por exemplo, «centros de dados» também encontra «data centres»
-e «data centers»).
+A pesquisa ignora acentos e maiúsculas, reconhece formas flexionadas em português e inglês e usa os sinónimos
+da gestão temática («centros de dados» encontra também «data centres» e «data centers»).
 
-**Filtros** (combináveis): tema, autor, tipo de documento, tipo de conteúdo (comentário, resposta, texto
-acrescentado, eliminado, anotação PDF, nota de célula, mensagem…), classificação (GIM, GIN, DGII-GIN, CIG,
-contributos institucionais, tipo documental), pasta, entidade (BEREC, CEPT, Comissão Europeia, referências
-normativas…), relevância e intervalo de datas.
+Filtros combináveis: tema, autor, documento (nome ou título), tipo de documento, tipo de conteúdo (comentário,
+resposta, texto acrescentado ou eliminado, anotação, nota de célula, mensagem…), classificação, pasta, entidade,
+relevância, intervalo de datas (AAAA-MM-DD ou só o ano) e **Apenas documentos GIM/GIN/CIG**. Ordenação por
+relevância ou por data.
 
-**O que aparece por defeito**
-
-- Contributos individuais dos autores autorizados (comentários, respostas, alterações, anotações, mensagens e
-  texto de documentos cujo autor nos metadados é autorizado).
-- Texto de documentos institucionais GIM/GIN/DGII-GIN/CIG, com a indicação «Autoria individual não
-  identificada».
-
-Conteúdo de autores não autorizados ou sem autoria só aparece com a opção **Incluir conteúdo de autoria não
+**O que aparece por defeito**: contributos individuais dos autores autorizados e o texto dos documentos
+institucionais GIM/GIN/DGII-GIN/CIG (correspondência forte ou provável), com a indicação «Autoria individual não
+identificada» quando não há autor autorizado. Conteúdo de outros autores só com a opção **Incluir autoria não
 autorizada ou desconhecida**.
 
-**Detalhe do resultado**: citação original, texto comentado ou realçado, autor e tipo de autoria (autor do
-documento, autor do comentário, autor da alteração, remetente), datas (comentário/alteração, documento,
-modificação, ficheiro), documento, localização interna (página, secção, diapositivo, folha e célula), caminho
-completo de todas as cópias, classificação, temas, entidades, relevância e justificação, conversa do comentário
-e contexto original.
+## 4. Detalhe do contributo
 
-Botões: **Abrir documento** (programa associado do Windows), **Abrir pasta** (Explorador com o ficheiro
-selecionado) e **Copiar citação com referência**.
+O painel à direita da pesquisa, e a janela própria aberta com duplo clique ou **Ver detalhe numa janela**,
+mostram: citação original integral, texto comentado ou realçado, autor identificado e tipo de autoria (autor do
+documento, do comentário, da alteração ou remetente), datas (comentário ou alteração, documento, modificação,
+ficheiro), nome do documento, caminho completo de todas as cópias, página, secção, diapositivo, folha e célula
+(com a fórmula, se existir), tipo de conteúdo, contexto original, conversa do comentário, mensagens da mesma
+conversa de correio, classificação, temas, entidades, relevância e **justificação da correspondência**.
 
-Citações idênticas em várias versões de um documento são agrupadas («Também presente em»).
+Botões: **Abrir documento** (programa associado do Windows), **Abrir pasta** e **Copiar citação e referência**.
 
-## 4. Contributos institucionais
+## 5. Biblioteca
 
-Lista dos documentos autónomos identificados como contributos GIM, GIN, DGII-GIN ou CIG, com a confiança e a
-evidência (nome do ficheiro, título, cabeçalho, primeiras páginas, conteúdo, metadados). O menu permite ver
-também os **candidatos a rever** (por exemplo, respostas a consultas sem identificação de grupo, ou menções a
-«CIG» sem contexto de contributo). Cada documento pode ser **confirmado** ou **rejeitado**; a decisão manual
-mantém-se nas reindexações.
+| Ação | Descrição |
+|---|---|
+| + Adicionar pasta | Inclui a pasta e todas as subpastas, sem limite de profundidade |
+| Remover pasta | Retira a pasta do índice; os ficheiros no disco nunca são alterados |
+| Excluir subpasta… | Ignora uma subpasta da pasta selecionada |
+| Atualizar pasta | Processa apenas a pasta selecionada |
+| Atualizar toda a biblioteca | Só lê ficheiros novos ou alterados |
+| Retomar indexação | Continua uma indexação interrompida |
+| Cancelar | Interrompe depois do ficheiro em curso |
 
-## 5. Documentos, Processamento e erros
+A tabela mostra, por pasta: caminho completo, estado, número de subpastas, documentos, processados, pendentes,
+erros, documentos prioritários GIM/GIN/CIG, formatos encontrados e data da última atualização. Por baixo, os
+documentos da pasta selecionada, com estado e mensagem de erro.
 
-**Documentos**: todos os ficheiros com estado, autor dos metadados, classificação e notas (por exemplo,
-leitura parcial). **Processamento e erros**: histórico das indexações, erros por ficheiro, reprocessamento,
-exportação para CSV, verificação de integridade, cópia de segurança e reindexação completa.
+Pastas sobrepostas são aceites (cada ficheiro é processado uma vez). Cópias idênticas em locais diferentes são
+detetadas por hash e todas as localizações são preservadas. Ligações simbólicas e junções do Windows não são
+seguidas, salvo indicação em Definições.
 
-## 6. Temas e termos
+## 6. Contributos GIM/GIN/CIG
 
-Mostra a taxonomia (conceitos equivalentes em PT-PT e inglês). A indexação propõe termos novos (acrónimos e
-expressões recorrentes) e variantes de designação de contributos encontradas nos nomes de ficheiros. Nenhum
-termo é aprovado automaticamente. Depois de aprovar termos, use **Processamento › Reindexar tudo**.
+Lista os documentos autónomos de contributos por nível de confiança:
 
-## 7. Autores autorizados
+| Nível | Significado | Na pesquisa normal |
+|---|---|---|
+| Correspondência forte | Sigla e contexto de contributo nas zonas principais (nome, título, cabeçalho, início) | Sim |
+| Correspondência provável | Sigla com contexto só no texto, ou CIG com contexto forte | Sim (validar) |
+| Possível correspondência | Sigla sem contexto em documento extenso, contributo sem sigla, mensagens | Não (validar) |
+| Correspondência não confirmada | Sigla isolada, sem contexto | Não |
 
-Tabela editável: nome, tipo (pessoa ou grupo), variantes (separadas por `;`), iniciais e e-mails. **Guardar e
-aplicar ao índice** reavalia imediatamente todo o índice, sem reler os ficheiros. A tabela inferior lista nomes
-encontrados que não constam da lista, para ajudar a identificar variantes; nenhum nome é associado
-automaticamente.
+Para cada documento é apresentada a evidência encontrada. **Confirmar** ou **Rejeitar** prevalece sobre a
+classificação automática e mantém-se nas reindexações. **Abrir ficheiro de padrões** permite editar
+`priority_document_patterns.yaml` (expressões, pesos e limiares); depois use **Aplicar padrões**.
+
+## 7. Analisar documento novo
+
+Escolha um documento recebido (por exemplo, uma nova consulta pública). É lido apenas neste computador e não é
+acrescentado à biblioteca. A página mostra temas, entidades, termos característicos e a classificação provável,
+e lista os contributos históricos da equipa relacionados, com o mesmo detalhe da pesquisa.
+
+## 8. Documentos, Processamento e erros
+
+**Documentos**: todos os ficheiros, com estado, autor dos metadados, classificação e notas. **Processamento e
+erros**: histórico das indexações, erros por ficheiro, reprocessamento, exportação para CSV, verificação de
+integridade, cópia de segurança e reindexação completa.
+
+## 9. Gestão temática
+
+Árvore de temas e conceitos. Cada conceito é uma lista de termos equivalentes (PT-PT e inglês), separados por
+ponto e vírgula. Botões: Novo tema, Novo conceito, Editar (ou duplo clique), Remover e Abrir ficheiro
+(`taxonomia.yaml`). À direita, os termos sugeridos a partir dos documentos e as variantes de designação de
+contributos encontradas nos nomes de ficheiros; nada é aprovado automaticamente. Depois de alterar, use
+**Processamento › Reindexar tudo**.
+
+## 10. Autores autorizados
+
+Tabela editável: nome, tipo (pessoa ou grupo), variantes, iniciais e e-mails (separados por `;`). **Guardar e
+aplicar ao índice** reavalia o índice sem reler os ficheiros. A lista está também no ficheiro
+`author_allowlist.yaml` (botões **Abrir** e **Recarregar do ficheiro**). A tabela inferior lista nomes encontrados
+que não constam da lista; nenhum é associado automaticamente.
 
 Regras: comparação sem acentos, maiúsculas ou pontuação; «Apelido, Nome» é reconhecido; iniciais só quando o
-campo de autor contém exatamente as iniciais configuradas; nomes genéricos («Utilizador», «Windows User»…)
-são autoria desconhecida.
+campo de autor contém exatamente as iniciais configuradas; nomes genéricos («Utilizador», «Windows User»…) são
+autoria desconhecida; o autor do documento nunca é assumido como autor dos comentários.
 
-## 8. Definições
+## 11. Definições
 
-Pastas (ligações, ficheiros ocultos), tamanho máximo, processos em paralelo, OCR local, conversão de formatos
-antigos (LibreOffice ou Microsoft Office), anexos de e-mail, nomes com apelidos intermédios, cópias de
-segurança e tamanho de letra.
+Confidencialidade (**Bloquear comunicações externas**, ativo por defeito), pastas (ligações, ficheiros ocultos),
+tamanho máximo, processos em paralelo, OCR local, conversão de formatos antigos, anexos de e-mail, nomes com
+apelidos intermédios, cópias de segurança, tamanho de letra e acesso à pasta de configuração.

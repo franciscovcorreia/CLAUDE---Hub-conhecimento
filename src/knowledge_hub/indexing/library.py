@@ -21,6 +21,14 @@ class FolderInfo:
     error_count: int
     pending_count: int
     exclusions: list[str]
+    formats: dict[str, int] = None
+    subfolders: int = 0
+    priority_count: int = 0
+
+    @property
+    def formats_text(self) -> str:
+        return ", ".join(f"{k.lstrip('.').upper()} {v}" for k, v in sorted((self.formats or {}).items(),
+                                                                         key=lambda kv: -kv[1]))
 
 
 def _is_within(child_key: str, parent_key: str) -> bool:
@@ -94,12 +102,28 @@ class Library:
             counts = {row["status"]: row["n"] for row in self.conn.execute(
                 "SELECT f.status, COUNT(*) n FROM files f JOIN file_folders ff ON ff.file_id=f.id "
                 "WHERE ff.folder_id=? GROUP BY f.status", (r["id"],))}
+            fmts = {row["ext"]: row["n"] for row in self.conn.execute(
+                "SELECT f.ext, COUNT(*) n FROM files f JOIN file_folders ff ON ff.file_id=f.id "
+                "WHERE ff.folder_id=? GROUP BY f.ext", (r["id"],))}
+            dirs = {os.path.dirname(row["path"]) for row in self.conn.execute(
+                "SELECT f.path FROM files f JOIN file_folders ff ON ff.file_id=f.id WHERE ff.folder_id=?", (r["id"],))}
+            root = os.path.normcase(os.path.normpath(r["path"]))
+            subs = set()
+            for d in dirs:
+                rel = os.path.relpath(os.path.normcase(os.path.normpath(d)), root)
+                parts = [] if rel == "." else rel.split(os.sep)
+                for i in range(1, len(parts) + 1):
+                    subs.add(os.sep.join(parts[:i]))
+            prio = self.conn.execute(
+                "SELECT COUNT(DISTINCT d.id) FROM documents d JOIN files f ON f.document_id=d.id "
+                "JOIN file_folders ff ON ff.file_id=f.id WHERE ff.folder_id=? AND d.is_institutional=1",
+                (r["id"],)).fetchone()[0]
             out.append(FolderInfo(
                 id=r["id"], path=r["path"], enabled=bool(r["enabled"]), added_at=r["added_at"],
                 last_scan_at=r["last_scan_at"], last_status=r["last_status"],
                 file_count=sum(counts.values()), indexed_count=counts.get("indexado", 0),
                 error_count=counts.get("erro", 0), pending_count=counts.get("pendente", 0),
-                exclusions=self.exclusions(r["id"])))
+                exclusions=self.exclusions(r["id"]), formats=fmts, subfolders=len(subs), priority_count=prio))
         return out
 
     def folder_files(self, folder_id: int) -> list[sqlite3.Row]:

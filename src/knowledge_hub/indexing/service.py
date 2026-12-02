@@ -339,6 +339,9 @@ def insert_document(conn, analyzer: Analyzer, ex: ExtractedDocument, filename: s
          json.dumps(c.evidence, ensure_ascii=False), 1 if c.is_institutional else 0, override, now_iso(),
          ANALYSIS_VERSION))
     doc_id = cur.lastrowid
+    if ex.extra.get("conversa") or ex.extra.get("message_id"):
+        conn.execute("UPDATE documents SET thread_key=?, message_id=? WHERE id=?",
+                     (ex.extra.get("conversa") or None, ex.extra.get("message_id") or None, doc_id))
     for label in c.labels:
         conn.execute("INSERT OR IGNORE INTO document_labels(document_id, label) VALUES (?,?)", (doc_id, label))
     if c.doc_kind:

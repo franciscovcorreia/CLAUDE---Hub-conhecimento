@@ -83,7 +83,8 @@ def converted(path: str, target_ext: str, ctx=None):
         if ctx is None or getattr(ctx, "legacy_conversion", True):
             soffice = find_soffice(ctx)
             if soffice:
-                out = _convert_soffice(soffice, path, target_ext, tmp)
+                out = _convert_soffice(soffice, path, target_ext, tmp,
+                                       block_network=getattr(ctx, "block_network", True) if ctx else True)
                 if out:
                     result = (out, "LibreOffice (local)")
             if result[0] is None and sys.platform == "win32" and (ctx is None or getattr(ctx, "use_office_com", True)):
@@ -95,13 +96,19 @@ def converted(path: str, target_ext: str, ctx=None):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def _convert_soffice(soffice: str, path: str, ext: str, outdir: str) -> str | None:
+def _convert_soffice(soffice: str, path: str, ext: str, outdir: str, block_network: bool = True) -> str | None:
     profile = Path(outdir, "perfil").as_uri()
     cmd = [soffice, "--headless", "--norestore", "--nolockcheck", "--nodefault", "--nofirststartwizard",
            f"-env:UserInstallation={profile}", "--convert-to", ext, "--outdir", outdir, path]
     try:
+        env = dict(os.environ)
+        if block_network:
+            # o LibreOffice não precisa de rede; um proxy inexistente impede qualquer acesso HTTP
+            for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
+                env[k] = "http://127.0.0.1:9"
+            env["NO_PROXY"] = env["no_proxy"] = ""
         subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240, check=False,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=env)
     except (OSError, subprocess.TimeoutExpired):
         return None
     out = Path(outdir, Path(path).stem + "." + ext)

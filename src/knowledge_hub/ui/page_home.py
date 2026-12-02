@@ -1,39 +1,31 @@
-"""Página inicial: pesquisa central, indicadores e acessos rápidos."""
+"""Dashboard principal: estado da biblioteca, indicadores, gráficos e acesso rápido à pesquisa."""
 from __future__ import annotations
 
-import json
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                               QPushButton, QVBoxLayout, QWidget)
-
-from ..core.classify import DOC_KIND_LABELS
+from .charts import BarChart
 from .common import AppContext, Card, Page, fmt_date
 from .icons import icon
 
+COMMENT_KINDS_SQL = "('comentario','resposta','anotacao_pdf','nota_celula')"
+CONTRIB_KINDS_SQL = "('comentario','resposta','anotacao_pdf','nota_celula','insercao','eliminacao','email_corpo')"
 
-class FlowRow(QWidget):
-    """Linha de botões-etiqueta que passa para a linha seguinte quando necessário."""
 
-    def __init__(self):
-        super().__init__()
-        self.grid = QGridLayout(self)
-        self.grid.setContentsMargins(0, 0, 0, 0)
-        self.grid.setHorizontalSpacing(8)
-        self.grid.setVerticalSpacing(8)
-
-    def set_buttons(self, buttons: list[QPushButton], per_row: int = 6):
-        while self.grid.count():
-            w = self.grid.takeAt(0).widget()
-            if w:
-                w.deleteLater()
-        for i, b in enumerate(buttons):
-            self.grid.addWidget(b, i // per_row, i % per_row)
+def _panel(title: str, widget) -> QFrame:
+    f = QFrame()
+    f.setObjectName("Card")
+    lay = QVBoxLayout(f)
+    lay.setContentsMargins(14, 10, 14, 10)
+    t = QLabel(title)
+    t.setObjectName("SectionTitle")
+    lay.addWidget(t)
+    lay.addWidget(widget, 1)
+    return f
 
 
 class HomePage(Page):
     def __init__(self, ctx: AppContext):
-        super().__init__(ctx, "Knowledge Hub",
+        super().__init__(ctx, "Painel",
                          "Inteligência documental e recuperação de conhecimento institucional. "
                          "Todo o processamento é feito neste computador, sem ligação à Internet.")
         row = QHBoxLayout()
@@ -44,101 +36,106 @@ class HomePage(Page):
         go = QPushButton(icon("search", "white"), "  Pesquisar")
         go.setObjectName("Primary")
         go.clicked.connect(self.search)
+        add = QPushButton(icon("plus", "white"), "  Adicionar pasta")
+        add.setObjectName("Primary")
+        add.clicked.connect(lambda: ctx.navigate.emit("biblioteca:add"))
         row.addWidget(self.box, 1)
         row.addWidget(go)
+        row.addSpacing(12)
+        row.addWidget(add)
         self.root.addLayout(row)
 
-        cards = QHBoxLayout()
-        self.c_docs = Card("0", "Documentos indexados")
-        self.c_auth = Card("0", "Contributos de autores autorizados",
-                           "Comentários, alterações, anotações e textos com autor da lista de autores autorizados.")
-        self.c_inst = Card("0", "Documentos institucionais GIM / GIN / CIG")
-        self.c_err = Card("0", "Ficheiros com erro de leitura")
+        self.state = QLabel("")
+        self.state.setWordWrap(True)
+        self.root.addWidget(self.state)
+
+        grid = QGridLayout()
+        grid.setSpacing(10)
+        self.c_found = Card("0", "Documentos identificados", "Ficheiros de formatos suportados encontrados nas pastas.")
+        self.c_done = Card("0", "Documentos processados", "Ficheiros lidos e indexados com sucesso.")
+        self.c_contrib = Card("0", "Contributos identificados",
+                              "Comentários, respostas, alterações, anotações e mensagens de autores autorizados.")
+        self.c_comments = Card("0", "Comentários extraídos", "Todos os comentários, respostas, anotações e notas, "
+                                                             "de qualquer autor.")
+        self.c_themes = Card("0", "Temas indexados", "Temas da taxonomia com conteúdo indexado.")
+        self.c_inst = Card("0", "Documentos prioritários GIM/GIN/CIG",
+                           "Contributos institucionais com correspondência forte ou provável.")
         self.c_last = Card("—", "Última atualização")
-        for cd in (self.c_docs, self.c_auth, self.c_inst, self.c_err, self.c_last):
-            cards.addWidget(cd, 1)
-        self.root.addLayout(cards)
+        cards = [self.c_found, self.c_done, self.c_contrib, self.c_comments, self.c_themes, self.c_inst, self.c_last]
+        for i, cd in enumerate(cards):
+            grid.addWidget(cd, 0, i)
+        self.c_inst.mousePressEvent = lambda _e: ctx.navigate.emit("institucionais")
+        self.root.addLayout(grid)
 
-        t = QLabel("Temas com contributos")
-        t.setObjectName("SectionTitle")
-        self.root.addWidget(t)
-        self.chips = FlowRow()
-        self.root.addWidget(self.chips)
-
-        cols = QHBoxLayout()
-        left = QVBoxLayout()
-        t2 = QLabel("Contributos institucionais identificados")
-        t2.setObjectName("SectionTitle")
-        left.addWidget(t2)
-        self.inst_list = QListWidget()
-        self.inst_list.itemDoubleClicked.connect(self._open_inst)
-        left.addWidget(self.inst_list, 1)
-        cols.addLayout(left, 3)
-        right = QVBoxLayout()
-        t3 = QLabel("Ações rápidas")
-        t3.setObjectName("SectionTitle")
-        right.addWidget(t3)
-        b1 = QPushButton(icon("plus"), "  Adicionar pasta")
-        b1.clicked.connect(lambda: ctx.navigate.emit("biblioteca:add"))
-        b2 = QPushButton(icon("refresh"), "  Atualizar toda a biblioteca")
-        b2.clicked.connect(lambda: ctx.navigate.emit("biblioteca:update"))
-        b3 = QPushButton(icon("alert"), "  Ver estado e erros de processamento")
-        b3.clicked.connect(lambda: ctx.navigate.emit("processamento"))
-        b4 = QPushButton(icon("file"), "  Criar biblioteca de demonstração (dados fictícios)")
-        b4.clicked.connect(lambda: ctx.navigate.emit("biblioteca:demo"))
-        for b in (b1, b2, b3, b4):
-            b.setStyleSheet("text-align:left; padding:10px 14px;")
-            right.addWidget(b)
-        right.addStretch(1)
-        self.empty_hint = QLabel("A biblioteca está vazia. Comece por adicionar uma ou mais pastas.")
-        self.empty_hint.setWordWrap(True)
-        self.empty_hint.setObjectName("Muted")
-        right.addWidget(self.empty_hint)
-        cols.addLayout(right, 2)
-        self.root.addLayout(cols, 1)
+        charts = QHBoxLayout()
+        self.ch_themes = BarChart(horizontal=True, empty_text="Ainda sem contributos indexados")
+        self.ch_themes.clicked.connect(lambda tid: ctx.search_requested.emit({"text": "", "theme": tid}))
+        self.ch_years = BarChart(horizontal=False, empty_text="Ainda sem contributos datados")
+        self.ch_years.clicked.connect(self._year)
+        charts.addWidget(_panel("Temas com maior número de contributos", self.ch_themes), 3)
+        charts.addWidget(_panel("Evolução dos contributos por ano", self.ch_years), 2)
+        self.root.addLayout(charts, 1)
+        hint = QLabel("Clique numa barra para ver os contributos correspondentes.")
+        hint.setObjectName("Muted")
+        self.root.addWidget(hint)
 
     def search(self):
         self.ctx.search_requested.emit({"text": self.box.text()})
 
-    def _open_inst(self, item: QListWidgetItem):
-        self.ctx.navigate.emit("institucionais")
+    def _year(self, year):
+        self.ctx.navigate.emit("pesquisa")
+        page = self.window().pages["pesquisa"] if hasattr(self.window(), "pages") else None
+        if page is not None:
+            page.clear_filters()
+            page.f_from.setText(f"{year}-01-01")
+            page.f_to.setText(f"{year}-12-31")
+            page.run()
 
     def refresh(self):
         c = self.ctx.conn
-        docs = c.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
-        auth = c.execute("SELECT COUNT(*) FROM segments WHERE visibility='autorizado' AND kind NOT IN "
-                         "('corpo','titulo','tabela','cabecalho','celula','diapositivo')").fetchone()[0]
-        inst = c.execute("SELECT COUNT(*) FROM documents WHERE is_institutional=1").fetchone()[0]
-        errs = c.execute("SELECT COUNT(*) FROM files WHERE status='erro'").fetchone()[0]
-        last = c.execute("SELECT finished_at FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
-        self.c_docs.value.setText(f"{docs:,}".replace(",", " "))
-        self.c_auth.value.setText(f"{auth:,}".replace(",", " "))
-        self.c_inst.value.setText(str(inst))
-        self.c_err.value.setText(str(errs))
+        one = lambda q: c.execute(q).fetchone()[0]  # noqa: E731
+        found = one("SELECT COUNT(*) FROM files")
+        done = one("SELECT COUNT(*) FROM files WHERE status='indexado'")
+        pend = one("SELECT COUNT(*) FROM files WHERE status='pendente'")
+        errs = one("SELECT COUNT(*) FROM files WHERE status='erro'")
+        contrib = one(f"SELECT COUNT(*) FROM segments WHERE visibility='autorizado' AND kind IN {CONTRIB_KINDS_SQL}")
+        comments = one(f"SELECT COUNT(*) FROM segments WHERE kind IN {COMMENT_KINDS_SQL}")
+        themes = one("SELECT COUNT(DISTINCT theme_id) FROM segment_themes")
+        inst = one("SELECT COUNT(*) FROM documents WHERE is_institutional=1")
+        last = c.execute("SELECT finished_at, status FROM runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
+        fmt = lambda n: f"{n:,}".replace(",", " ")  # noqa: E731
+        for card, v in ((self.c_found, found), (self.c_done, done), (self.c_contrib, contrib),
+                        (self.c_comments, comments), (self.c_themes, themes), (self.c_inst, inst)):
+            card.value.setText(fmt(v))
         self.c_last.value.setText(fmt_date(last[0])[:16] if last else "—")
         self.c_last.value.setStyleSheet("font-size: 13pt;")
-        counts = dict(c.execute(
-            "SELECT theme_id, COUNT(*) FROM segment_themes st JOIN segments s ON s.id=st.segment_id "
-            "WHERE s.visibility!='oculto' GROUP BY theme_id").fetchall())
-        buttons = []
-        for th in sorted(self.ctx.taxonomy.themes, key=lambda t: -counts.get(t["id"], 0)):
-            n = counts.get(th["id"], 0)
-            if not n:
-                continue
-            b = QPushButton(f"{th['label']}  {n}")
-            b.setObjectName("Chip")
-            b.setCursor(Qt.PointingHandCursor)
-            b.clicked.connect(lambda _=False, tid=th["id"]: self.ctx.search_requested.emit({"text": "", "theme": tid}))
-            buttons.append(b)
-        self.chips.set_buttons(buttons[:18])
-        self.inst_list.clear()
-        for r in c.execute("SELECT d.id, d.title, d.labels, d.doc_kind, d.class_confidence, "
-                           "(SELECT name FROM files f WHERE f.document_id=d.id LIMIT 1) AS name "
-                           "FROM documents d WHERE d.is_institutional=1 ORDER BY d.modified_at DESC LIMIT 50"):
-            labels = "/".join(json.loads(r["labels"] or "[]"))
-            kind = DOC_KIND_LABELS.get(r["doc_kind"] or "", "")
-            it = QListWidgetItem(f"{labels or 'Contributo'} · {r['title'] or r['name']}" +
-                                 (f"  ·  {kind}" if kind else "") + f"  (confiança {r['class_confidence']})")
-            it.setData(Qt.UserRole, r["title"])
-            self.inst_list.addItem(it)
-        self.empty_hint.setVisible(not self.ctx.library.folders())
+        folders = self.ctx.library.folders()
+        unavailable = [f for f in folders if f.last_status == "indisponível"]
+        if not folders:
+            text, color = "Biblioteca vazia. Comece por adicionar uma ou mais pastas.", "#56616F"
+        elif pend or (last and last[1] in ("interrompida", "cancelada")):
+            text, color = (f"Indexação incompleta: {pend} ficheiro(s) por processar. Use «Retomar indexação» na "
+                           "Biblioteca."), "#8A4B00"
+        elif unavailable:
+            text, color = f"{len(unavailable)} pasta(s) indisponível(eis). Os documentos já indexados foram mantidos.", "#8A4B00"
+        elif errs:
+            text, color = (f"Biblioteca atualizada, com {errs} ficheiro(s) que não foi possível ler "
+                           "(ver Processamento e erros)."), "#8A4B00"
+        else:
+            text, color = f"Biblioteca atualizada: {len(folders)} pasta(s), {fmt(done)} documento(s) indexado(s).", "#2E6B30"
+        self.state.setText(f"<b>Estado geral:</b> <span style='color:{color}'>{text}</span>")
+
+        rows = c.execute(
+            f"SELECT st.theme_id, COUNT(*) n FROM segment_themes st JOIN segments s ON s.id=st.segment_id "
+            f"WHERE s.visibility!='oculto' AND s.kind IN {CONTRIB_KINDS_SQL} GROUP BY st.theme_id "
+            f"ORDER BY n DESC LIMIT 10").fetchall()
+        if not rows:  # sem comentários: usar todo o conteúdo visível
+            rows = c.execute("SELECT st.theme_id, COUNT(*) n FROM segment_themes st JOIN segments s ON "
+                             "s.id=st.segment_id WHERE s.visibility!='oculto' GROUP BY st.theme_id "
+                             "ORDER BY n DESC LIMIT 10").fetchall()
+        self.ch_themes.set_data([(self.ctx.taxonomy.label(r[0]), r[1], r[0]) for r in rows])
+        years = c.execute(
+            f"SELECT substr(COALESCE(NULLIF(s.date,''), NULLIF(d.created_at,''), d.modified_at),1,4) y, COUNT(*) "
+            f"FROM segments s JOIN documents d ON d.id=s.document_id WHERE s.visibility!='oculto' "
+            f"AND s.kind IN {CONTRIB_KINDS_SQL} AND y GLOB '[12][0-9][0-9][0-9]' GROUP BY y ORDER BY y").fetchall()
+        self.ch_years.set_data([(r[0], r[1], r[0]) for r in years[-12:]])

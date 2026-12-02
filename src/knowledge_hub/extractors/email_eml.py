@@ -6,7 +6,7 @@ from email.parser import BytesParser
 from email.utils import getaddresses, parsedate_to_datetime
 
 from ..core.models import ExtractedDocument, ExtractionError
-from .email_common import body_segments, html_to_text
+from .email_common import body_segments, html_to_text, thread_key
 
 
 def _date_iso(value: str | None) -> str:
@@ -65,8 +65,11 @@ def extract(path: str, ctx=None) -> ExtractedDocument:
             data = None
         if data:
             attachments.append((fname, data))
-    extra = {"para": to, "cc": cc, "message_id": str(msg.get("Message-ID", "") or ""),
-             "in_reply_to": str(msg.get("In-Reply-To", "") or ""), "anexos": names, **info}
+    mid = str(msg.get("Message-ID", "") or "")
+    irt = str(msg.get("In-Reply-To", "") or "")
+    refs = str(msg.get("References", "") or "")
+    extra = {"para": to, "cc": cc, "message_id": mid, "in_reply_to": irt, "references": refs, "anexos": names,
+             "conversa": thread_key(mid, irt, refs, subject), **info}
     for s in segs:
         s.extra.update({"para": to, "cc": cc})
     return ExtractedDocument(title=subject, author=sender, subject=subject, created=date, modified=date,

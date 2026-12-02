@@ -188,3 +188,29 @@ def test_doc_sem_conversor_usa_leitura_binaria(demo_root):
     assert d.partial and d.extractor == "word97-bin"
     assert "veículos conectados" in d.body_text()
     assert d.author == "Paulo Serra"
+
+
+def test_excel_formulas_registadas(tmp_path):
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "Faixa"
+    ws["A2"] = "26 GHz"
+    ws["B2"] = '=CONCATENATE("Faixa ", A2, " para 5G")'
+    p = tmp_path / "f.xlsx"
+    wb.save(p)
+    # simular o valor calculado guardado pelo Excel
+    import zipfile, io, re
+    data = zipfile.ZipFile(p).read("xl/worksheets/sheet1.xml").decode()
+    data = re.sub(r'(<c r="B2"[^>]*>)(<f>.*?</f>)(<v>.*?</v>)?', r'\1\2<v>Faixa 26 GHz para 5G</v>', data)
+    data = data.replace('<c r="B2"', '<c r="B2" t="str"', 1) if 't="str"' not in data else data
+    out = io.BytesIO()
+    with zipfile.ZipFile(p) as zin, zipfile.ZipFile(out, "w") as zout:
+        for n in zin.namelist():
+            zout.writestr(n, data if n == "xl/worksheets/sheet1.xml" else zin.read(n))
+    p.write_bytes(out.getvalue())
+    d = extract_file(str(p), ".xlsx")
+    b2 = next(x for x in d.segments if x.cell == "B2")
+    assert b2.text == "Faixa 26 GHz para 5G"
+    assert b2.extra["formula"].startswith("=CONCATENATE") and "fórmula" in b2.location
+    assert any("fórmula" in n for n in d.notes)

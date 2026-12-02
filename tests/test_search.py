@@ -165,3 +165,21 @@ def test_contexto_e_conversa(indexed):
     assert [t["kind"] for t in thread][:2] == ["comentario", "resposta"]
     body = next(x for x in s(indexed, "obrigações de cobertura proporcionais"))
     assert eng.context(body.segment_id)
+
+
+def test_filtro_por_documento_e_ordenacao_por_data(indexed):
+    res = s(indexed, "", document="Matriz_Comentarios")
+    assert res and all("Matriz_Comentarios" in r.filename for r in res)
+    recent = s(indexed, "", kinds=["comentario", "resposta"], sort="data_recente")
+    dates = [r.comment_date[:19] for r in recent if r.comment_date]
+    assert dates == sorted(dates, reverse=True)
+    old = s(indexed, "", kinds=["comentario", "resposta"], sort="data_antiga")
+    assert [r.comment_date[:19] for r in old if r.comment_date] == sorted(dates)
+
+
+def test_relacao_entre_mensagens_da_mesma_conversa(indexed):
+    eng = indexed["engine"]
+    r = next(x for x in s(indexed, "proteção física dos cabos submarinos"))
+    msgs = eng.thread_messages(r.document_id)
+    titles = [m["title"] for m in msgs]
+    assert len(msgs) == 2 and titles[0].startswith("Contributos GIN") and titles[1].startswith("RE:")

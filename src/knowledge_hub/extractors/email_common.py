@@ -86,3 +86,36 @@ def body_segments(text: str, sender: str, date: str, subject: str) -> tuple[list
 def html_to_text(html: str) -> str:
     from .textlike import html_text
     return html_text(html)[0]
+
+
+_SUBJ_PREFIX = re.compile(r"^\s*((re|res|fw|fwd|enc|tr|r|aw|wg|rv)\s*(\[\d+\])?\s*:\s*)+", re.I)
+_MSGID = re.compile(r"<[^<>\s]+>")
+
+
+def normalized_subject(subject: str) -> str:
+    return fold(_SUBJ_PREFIX.sub("", subject or "")).strip()
+
+
+def thread_key(message_id: str, in_reply_to: str, references: str, subject: str) -> str:
+    """Chave de conversa: raiz da cadeia References, In-Reply-To, Message-ID ou, em último caso, o assunto."""
+    refs = _MSGID.findall(references or "")
+    if refs:
+        return "id:" + refs[0].lower()
+    irt = _MSGID.findall(in_reply_to or "")
+    if irt:
+        return "id:" + irt[0].lower()
+    mid = _MSGID.findall(message_id or "")
+    subj = normalized_subject(subject)
+    if mid:
+        return "id:" + mid[0].lower()
+    return "assunto:" + subj if subj else ""
+
+
+def headers_from_transport(text: str) -> dict:
+    """Extrai Message-ID, In-Reply-To e References de cabeçalhos de transporte (MSG)."""
+    out = {}
+    for name in ("Message-ID", "In-Reply-To", "References"):
+        m = re.search(r"^" + name + r":\s*(.+(?:\r?\n[ \t].+)*)", text or "", re.I | re.M)
+        if m:
+            out[name.lower()] = re.sub(r"\s+", " ", m.group(1)).strip()
+    return out

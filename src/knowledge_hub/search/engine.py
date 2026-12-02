@@ -41,6 +41,8 @@ class SearchQuery:
     entities: list[str] = field(default_factory=list)
     labels: list[str] = field(default_factory=list)
     min_relevance: int = 0
+    document: str = ""          # parte do nome do ficheiro ou do título
+    sort: str = "relevancia"    # relevancia | data_recente | data_antiga
     include_hidden: bool = False
     group_duplicates: bool = True
     limit: int = 200
@@ -259,6 +261,11 @@ class SearchEngine:
         if q.labels:
             where.append(f"d.id IN (SELECT document_id FROM document_labels WHERE label IN ({_ph(q.labels)}))")
             params += q.labels
+        if q.document.strip():
+            where.append("(d.title LIKE ? OR d.attachment_name LIKE ? OR COALESCE(d.parent_id, d.id) IN "
+                         "(SELECT document_id FROM files WHERE name LIKE ? OR path LIKE ?))")
+            like = f"%{q.document.strip()}%"
+            params += [like, like, like, like]
         if q.min_relevance:
             where.append("s.relevance >= ?")
             params.append(q.min_relevance)
@@ -362,7 +369,12 @@ class SearchEngine:
                 is_institutional=bool(r["is_institutional"]), themes=seg_themes, entities=ents.get(r["id"], []),
                 relevance=r["relevance"] or 0, relevance_label=relevance_level(r["relevance"] or 0),
                 justification=just, matched_terms=matched, extra=extra))
-        results.sort(key=lambda x: -x.score)
+        if q.sort == "data_recente":
+            results.sort(key=lambda x: (x.comment_date or x.doc_created or x.doc_modified or ""), reverse=True)
+        elif q.sort == "data_antiga":
+            results.sort(key=lambda x: (x.comment_date or x.doc_created or x.doc_modified or "9999"))
+        else:
+            results.sort(key=lambda x: -x.score)
         if q.group_duplicates:
             results = _group(results, rows)
         return results[:q.limit]
@@ -395,6 +407,16 @@ class SearchEngine:
             "SELECT id, kind, text, location, author_raw, visibility FROM segments WHERE document_id=? "
             "AND ordinal BETWEEN ? AND ? AND kind IN ('corpo','titulo','tabela','diapositivo','celula','email_corpo','pagina_ocr') "
             "ORDER BY ordinal", (r["document_id"], r["ordinal"] - radius, r["ordinal"] + radius)).fetchall()
+
+    def thread_messages(self, document_id: int) -> list[sqlite3.Row]:
+        """Outras mensagens de correio da mesma conversa (Message-ID, In-Reply-To, References ou assunto)."""
+        r = self.conn.execute("SELECT thread_key FROM documents WHERE id=?", (document_id,)).fetchone()
+        if r is None or not r["thread_key"]:
+            return []
+        return self.conn.execute(
+            "SELECT d.id, d.title, d.created_at, d.meta_author, d.author_status, "
+            "(SELECT path FROM files f WHERE f.document_id=d.id LIMIT 1) AS path FROM documents d "
+            "WHERE d.thread_key=? ORDER BY d.created_at", (r["thread_key"],)).fetchall()
 
     def thread(self, segment_id: int) -> list[sqlite3.Row]:
         """Comentário de origem e respostas associadas."""

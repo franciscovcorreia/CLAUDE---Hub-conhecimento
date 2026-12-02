@@ -10,11 +10,11 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 | DOC | Sim | Sim, com LibreOffice ou Office | Sim, com conversor | Sim, com conversor | Como DOCX | Sim, com LibreOffice; leitura binária sem conversor também testada |
 | PDF | Sim | Anotações (autor, data, texto realçado) | Sim (IRT) | n.a. | Página, secção (marcadores) | Sim |
 | PDF digitalizado | Com Tesseract local | | | | Página | Sem OCR: testado (assinala parcial). Com OCR: não testado neste ambiente |
-| XLSX | Sim | Notas e comentários em conversa | Sim | Não | Folha, célula, coluna | Sim |
+| XLSX | Sim, com fórmulas registadas | Notas e comentários em conversa | Sim | Não | Folha, célula, coluna | Sim |
 | XLS | Sim | Notas com autor | Não | Não | Folha, célula | Sim (ficheiro gerado pelo LibreOffice) |
 | PPTX | Sim, notas do orador | Clássicos e modernos | Sim | Não | Diapositivo | Sim |
 | PPT | Com LibreOffice ou Office | Com conversor | | | Diapositivo | Sim, com LibreOffice |
-| EML | Sim | n.a. | Texto citado separado | n.a. | Mensagem | Sim |
+| EML | Sim | n.a. | Texto citado separado; conversa por Message-ID/References | n.a. | Mensagem | Sim |
 | MSG | Sim | n.a. | Texto citado separado | n.a. | Mensagem | Sim (ficheiro gerado pelo escritor OLE de teste) |
 | PST/OST | Opcional | | | | Pasta do Outlook | **Não testado** |
 | ODT/ODS/ODP | Sim | Sim | Não | Sim | Secção / diapositivo | Sim (ODT) |
@@ -47,7 +47,14 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 12. **Iniciais**: só são reconhecidas as configuradas. Para Mário Florentino, Laura Henriques e Margarida
     Mendonça não foram configuradas iniciais, por não constarem da especificação.
 13. **Novos termos da taxonomia** aplicam-se após «Reindexar tudo».
-14. **Executável**: não assinado digitalmente. Construído e verificado (arranque e criação da base de dados) no
+14. **Executável**: não assinado digitalmente; pode ser bloqueado por AppLocker/WDAC mesmo sem exigir
+    administrador (ver INSTALACAO.md). Construído e verificado (arranque e criação da base de dados) no
     GitHub Actions em Windows; a experiência de utilização não foi testada manualmente num posto Windows.
 15. **Escala**: testado com a biblioteca de demonstração. Para dezenas de milhares de documentos o SQLite FTS5
     é adequado, mas a primeira indexação pode demorar horas, sobretudo com OCR e conversões.
+16. **Fórmulas do Excel**: é indexado o valor calculado guardado no ficheiro; um livro gravado por um programa
+    que não guarda valores calculados mostra a fórmula mas não o resultado.
+17. **Conversas de correio em .msg**: a ligação entre mensagens usa os cabeçalhos de transporte, quando existem,
+    ou o tópico da conversa; mensagens .msg de rascunho ou exportadas sem cabeçalhos podem não ficar ligadas.
+18. **Análise de documentos novos**: os termos característicos são obtidos por regras (temas e frequência), sem
+    compreensão semântica.

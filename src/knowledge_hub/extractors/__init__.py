@@ -17,12 +17,14 @@ class ExtractContext:
     use_office_com: bool = True
     legacy_conversion: bool = True
     max_cells_per_workbook: int = 300_000
+    block_network: bool = True
 
     @classmethod
     def from_settings(cls, s) -> "ExtractContext":
         return cls(ocr_enabled=s.ocr_enabled, ocr_languages=s.ocr_languages, tessdata_dir=s.tessdata_dir,
                    libreoffice_path=s.libreoffice_path, use_office_com=s.use_office_com,
-                   legacy_conversion=s.legacy_conversion, max_cells_per_workbook=s.max_cells_per_workbook)
+                   legacy_conversion=s.legacy_conversion, max_cells_per_workbook=s.max_cells_per_workbook,
+                   block_network=s.block_network)
 
 
 def _lazy(module: str, func: str = "extract") -> Callable[[str, ExtractContext | None], ExtractedDocument]:

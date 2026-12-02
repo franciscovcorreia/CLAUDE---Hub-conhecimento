@@ -1,7 +1,7 @@
 ; Instalador Windows (Inno Setup 6). Instalação por utilizador, sem privilégios de administrador.
 #define AppVersion GetEnv("KH_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 
 [Setup]
