@@ -82,7 +82,19 @@ Execução no GitHub Actions (Windows e Linux, Python 3.12, sem LibreOffice): ve
 
 ## Resultados no GitHub Actions
 
-(preenchido após a execução; ver o fim deste ficheiro)
+Execução 46873386427 (commit 79310e1), resultado real:
+
+| Tarefa | Resultado |
+|---|---|
+| Testes em Windows (windows-latest, Python 3.12) | 96 passed, 3 skipped (2 exigem LibreOffice; 1 de ligações simbólicas, substituído pelo teste de junções, que correu e passou) |
+| Testes em Linux (ubuntu-latest, Python 3.12) | Sucesso |
+| Executável Windows (PyInstaller) | Construído; arrancou sem ecrã e criou a base de dados local |
+| Instalador (Inno Setup 6) | `KnowledgeHub-Instalador-0.1.0.exe` compilado |
+| Artefacto | «KnowledgeHub-Windows» (cerca de 232 MB, retenção de 30 dias) |
+
+A primeira execução falhou num teste (agrupamento de duplicados) que pressupunha o LibreOffice; o teste foi
+corrigido para aceitar os dois comportamentos corretos (mesmo documento com vários caminhos, ou citação
+agrupada).
 
 ## Próximos passos recomendados
 
