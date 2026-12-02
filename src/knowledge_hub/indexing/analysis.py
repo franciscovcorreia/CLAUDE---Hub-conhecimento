@@ -14,17 +14,21 @@ from ..core.models import BODY_KINDS, ExtractedDocument
 from ..core.taxonomy import Taxonomy
 from ..core.text import STOPWORDS, clean_text, detect_language, fold, stem_field, text_hash, word_count
 
-ANALYSIS_VERSION = 1
+ANALYSIS_VERSION = 2  # 2: sinais estruturais, categorias, explicação, grupos (versão 0.3.0)
 
 VIS_AUTORIZADO = "autorizado"
 VIS_INSTITUCIONAL = "institucional"
 VIS_OCULTO = "oculto"
 
 
-def visibility(kind: str, author_status: str, is_institutional: bool) -> str:
-    """Regra de apresentação por defeito (ver docs/ARQUITETURA.md, secção Autoria)."""
+def visibility(kind: str, author_status: str, is_institutional: bool, author_kind: str | None = None) -> str:
+    """Regra de apresentação por defeito (ver docs/ARQUITETURA.md, secção Autoria).
+
+    Uma identificação de grupo autorizada (DGII-GIN) é tratada como contributo institucional e não como
+    contributo individual.
+    """
     if author_status == AUTORIZADO:
-        return VIS_AUTORIZADO
+        return VIS_INSTITUCIONAL if author_kind == "grupo" else VIS_AUTORIZADO
     if is_institutional and kind in BODY_KINDS:
         return VIS_INSTITUCIONAL
     return VIS_OCULTO
@@ -137,7 +141,7 @@ class Analyzer:
             elif len(text) > 200:
                 base += 5
             base = max(0, min(100, base))
-            vis = visibility(seg.kind, m.status, cls.is_institutional)
+            vis = visibility(seg.kind, m.status, cls.is_institutional, m.kind)
             rows.append(SegmentRow(
                 ordinal=i, kind=seg.kind, text=text, anchor_text=clean_text(seg.anchor_text),
                 heading=seg.heading or "", stems=stem_field(text + " " + (seg.heading or "")),

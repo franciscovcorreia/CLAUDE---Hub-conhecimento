@@ -44,6 +44,15 @@ resposta, texto acrescentado ou eliminado, anotação, nota de célula, mensagem
 relevância, intervalo de datas (AAAA-MM-DD ou só o ano) e **Apenas documentos GIM/GIN/CIG**. Ordenação por
 relevância ou por data.
 
+**Resultados diretos e por expansão.** Quando a pesquisa direta encontra poucos resultados, a aplicação procura
+também conceitos próximos do mesmo tema (por exemplo, «drones» → «UAS», «U-space»). Esses resultados aparecem
+depois dos diretos, marcados **EXPANSÃO**, com a razão. A linha por baixo do resumo indica os termos usados.
+Frases entre aspas nunca são alargadas.
+
+**Separadores.** «Contributos» lista os excertos; «Documentos» agrupa por documento e encontra também
+documentos em que os termos estão em secções diferentes. O resumo indica os resultados por autor e por ano.
+**Exportar resultados (CSV)** guarda a lista, só com conteúdo visível.
+
 **O que aparece por defeito**: contributos individuais dos autores autorizados e o texto dos documentos
 institucionais GIM/GIN/DGII-GIN/CIG (correspondência forte ou provável), com a indicação «Autoria individual não
 identificada» quando não há autor autorizado. Conteúdo de outros autores só com a opção **Incluir autoria não
@@ -59,6 +68,9 @@ ficheiro), nome do documento, caminho completo de todas as cópias, página, sec
 conversa de correio, classificação, temas, entidades, relevância e **justificação da correspondência**.
 
 Botões: **Abrir documento** (programa associado do Windows), **Abrir pasta** e **Copiar citação e referência**.
+
+A secção **Documentos relacionados** indica duplicados, versões, mensagens da mesma conversa, referências
+cruzadas e documentos relacionados, com a razão de cada relação.
 
 ## 5. Biblioteca
 
@@ -99,7 +111,18 @@ classificação automática e mantém-se nas reindexações. **Abrir ficheiro de
 
 Escolha um documento recebido (por exemplo, uma nova consulta pública). É lido apenas neste computador e não é
 acrescentado à biblioteca. A página mostra temas, entidades, termos característicos e a classificação provável,
-e lista os contributos históricos da equipa relacionados, com o mesmo detalhe da pesquisa.
+e lista os contributos históricos da equipa relacionados, com o mesmo detalhe da pesquisa. Mostra também os
+documentos relacionados, os comentários de autores autorizados, a comparação, por tema, entre o texto novo e os
+contributos históricos, e **possíveis divergências** (formulações com indícios de concordância ou discordância
+diferentes). Estas são indícios a verificar, não conclusões. **Acrescentar à biblioteca e indexar** só indexa o
+documento depois de confirmar.
+
+## 7-A. Fichas temáticas
+
+Para cada tema: definição, sinónimos e conceitos, temas relacionados, contributos históricos, documentos
+associados, documentos GIM/GIN/CIG, autores autorizados, evolução anual, referências cruzadas e últimas
+atualizações. **Exportar ficha (HTML)** gera um ficheiro local. A frequência não representa posição
+institucional.
 
 ## 8. Documentos, Processamento e erros
 

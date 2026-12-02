@@ -44,6 +44,9 @@ class ResultDelegate(QStyledItemDelegate):
         painter.setFont(f)
         painter.setPen(QColor(badge_color))
         kind = res.kind_label.upper() if len(res.kind_label) < 28 else res.kind_label
+        if res.origin != "direto":
+            kind = "EXPANSÃO · " + kind
+            painter.setPen(QColor(COLORS["warning"]))
         painter.drawText(QRect(x, r.top() + 8, w, 20), Qt.AlignLeft | Qt.AlignVCenter, kind)
         kw = painter.fontMetrics().horizontalAdvance(kind) + 14
         f.setBold(False)
@@ -167,6 +170,17 @@ def detail_html(ctx: AppContext, r: SearchResult, show_hidden: bool = False) -> 
             style = "font-weight:600" if t["id"] == r.segment_id else f"color:{c['muted']}"
             parts.append(f"<p style='{style}'>{esc(t['text'][:600])}</p>")
         context = f"<p style='font-weight:600;margin-top:12px'>Contexto original</p>{''.join(parts)}"
+    related = ""
+    try:
+        from ..services.relations import RelationFinder
+        rels = RelationFinder(ctx.conn, {a["id"]: a for a in ctx.authors}).related(r.document_id, show_hidden, limit=8)
+    except Exception:  # noqa: BLE001
+        rels = []
+    if rels:
+        lis = "".join(f"<li><b>{esc(x.label)}</b>: {esc(x.filename)}" + (f" ({esc(x.title)})" if x.title else "")
+                      + (f" · {esc(fmt_date(x.date)[:10])}" if x.date else "")
+                      + f"<br><span style='color:{c['muted']}'>{esc(' '.join(x.reasons[:2]))}</span></li>" for x in rels)
+        related = f"<p style='font-weight:600;margin-top:12px'>Documentos relacionados</p><ul>{lis}</ul>"
     just = "".join(f"<li>{esc(j)}</li>" for j in r.justification)
     border = c["inst"] if r.visibility == "institucional" else c["primary"]
     return f"""
@@ -177,7 +191,7 @@ def detail_html(ctx: AppContext, r: SearchResult, show_hidden: bool = False) -> 
         {anchor}
         <table style='margin-top:10px'>{''.join(rows)}</table>
         <p style='font-weight:600;margin-top:12px'>Justificação da correspondência</p><ul>{just}</ul>
-        {thread}{context}
+        {thread}{context}{related}
         </div>"""
 
 

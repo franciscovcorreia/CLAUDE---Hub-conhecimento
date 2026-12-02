@@ -120,12 +120,16 @@ def taxonomy_from_yaml(data: dict) -> dict:
         if not label:
             continue
         concepts = [[str(x) for x in c if str(x).strip()] for c in t.get("conceitos") or [] if c]
-        themes.append({"id": str(t.get("id") or _slug(label)), "label": label, "concepts": [c for c in concepts if c]})
+        themes.append({"id": str(t.get("id") or _slug(label)), "label": label, "concepts": [c for c in concepts if c],
+                       "definition": str(t.get("definicao") or ""),
+                       "related": [str(x) for x in t.get("temas_relacionados") or []]})
     return {"themes": themes}
 
 
 def taxonomy_to_yaml(tax: dict) -> dict:
-    return {"temas": [{"id": t["id"], "tema": t["label"], "conceitos": t.get("concepts", [])} for t in tax["themes"]]}
+    return {"temas": [{"id": t["id"], "tema": t["label"], "definicao": t.get("definition", ""),
+                       "conceitos": t.get("concepts", []), "temas_relacionados": t.get("related", [])}
+                      for t in tax["themes"]]}
 
 
 def default_authors() -> list[dict]:

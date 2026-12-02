@@ -1,5 +1,41 @@
 # Relatório de progresso por fase
 
+## Versão 0.3.0 (Prompt 03: descoberta documental avançada)
+
+Preservação: etiqueta `v0.2.0` e ramo `referencia/v0.2.0` criados antes de qualquer alteração (árvore limpa e
+igual ao GitHub; 129 testes passaram nessa altura). Base de dados 0.2.0 migrada para o esquema 3 e reindexada
+sem erros (verificado com uma base criada pelo código 0.2.0).
+
+| Área | Diagnóstico (0.2.0) | Melhoria (0.3.0) |
+|---|---|---|
+| Expansão | Só equivalências | Proximidade e relação conceptual, tipadas, controladas e auditadas |
+| Informação distribuída | Exigia todos os termos no mesmo excerto | Pesquisa ao nível do documento |
+| Relevância | Reforço institucional +25 % e de autor +30 % | Textual primeiro; institucional/autor +3 %; sinais de frase, secção e tema |
+| GIM/GIN/CIG | Siglas e expressões | + sinais estruturais, penalizações, categorias e explicação |
+| Autoria | DGII-GIN tratado como autor individual | DGII-GIN como identificação de grupo (institucional) |
+| Relações | Só conversas de correio | Duplicados, versões, referências, relacionados, terminologia |
+| Documentos novos | Contributos relacionados | + documentos, comentários, comparação, possíveis divergências, indexação só com autorização |
+| Fichas temáticas | Não existiam | Implementadas, com exportação HTML |
+| Exportação | Não existia | CSV de resultados e HTML de fichas, só com conteúdo visível |
+| Editor de temas | Sem teste automático | Testado |
+
+Métricas medidas (detalhe em AVALIACAO_PESQUISA.md):
+
+| Conjunto | Medida | 0.2.0 | 0.3.0 |
+|---|---|---|---|
+| Afinação | Precisão@10 / Recall@10 | 0,607 / 0,595 | 0,982 / 1,000 |
+| Afinação | Recall institucional / autónomos | 0,80 / 0,818 | 1,00 / 1,00 |
+| Validação (primeira medição independente) | Precisão@10 / Recall@10 | 0,417 / 0,500 | 0,750 / 0,833 |
+| Validação (final) | Precisão@10 / Recall@10 | 0,417 / 0,500 | 0,833 / 1,000 |
+
+Testes locais (Linux, Python 3.13, LibreOffice disponível), resultado real: **146 passed, 1 skipped** (junções do
+Windows). Novos: test_discovery.py (12), test_related.py (+2), test_ui.py (+2, incluindo o editor de temas),
+test_authors.py (+1, DGII-GIN como grupo). Os testes em Windows (GitHub Actions) só correm depois do push, que
+aguarda autorização.
+
+---
+
+
 ## Versão 0.2.0 (Prompt 02 e regras adicionais de arquitetura)
 
 Análise prévia: o repositório já cumpria a maior parte do Prompt 02 (versão 0.1.0, descrita mais abaixo). Foram

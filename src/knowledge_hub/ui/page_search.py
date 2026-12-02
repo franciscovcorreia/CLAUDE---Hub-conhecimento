@@ -4,8 +4,11 @@ from __future__ import annotations
 import re
 
 from PySide6.QtCore import Qt
+from collections import Counter
+
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QPushButton, QSplitter, QTextBrowser, QVBoxLayout, QWidget)
+                               QListWidgetItem, QPushButton, QSplitter, QTabWidget, QTextBrowser, QVBoxLayout,
+                               QWidget)
 
 from ..core.classify import DOC_KIND_LABELS
 from ..core.models import FAMILY_LABELS, KIND_LABELS
@@ -85,8 +88,18 @@ class SearchPage(Page):
         grid.addLayout(row, 4, 0, 1, 5)
         self.root.addLayout(grid)
 
+        srow = QHBoxLayout()
         self.summary = _muted("")
-        self.root.addWidget(self.summary)
+        self.summary.setWordWrap(True)
+        srow.addWidget(self.summary, 1)
+        self.b_export = QPushButton("Exportar resultados (CSV)")
+        self.b_export.setEnabled(False)
+        self.b_export.clicked.connect(self.export_csv)
+        srow.addWidget(self.b_export)
+        self.root.addLayout(srow)
+        self.strategy = _muted("")
+        self.strategy.setWordWrap(True)
+        self.root.addWidget(self.strategy)
 
         split = QSplitter(Qt.Horizontal)
         self.results = QListWidget()
@@ -95,7 +108,14 @@ class SearchPage(Page):
         self.results.setUniformItemSizes(True)
         self.results.currentItemChanged.connect(self.show_detail)
         self.results.itemDoubleClicked.connect(lambda *_: self.open_detail_window())
-        split.addWidget(self.results)
+        self.docs = QListWidget()
+        self.docs.setWordWrap(True)
+        self.docs.setSpacing(4)
+        self.docs.currentItemChanged.connect(self.show_doc)
+        self.tabs = QTabWidget()
+        self.tabs.addTab(self.results, "Contributos")
+        self.tabs.addTab(self.docs, "Documentos")
+        split.addWidget(self.tabs)
         right = QWidget()
         rl = QVBoxLayout(right)
         rl.setContentsMargins(0, 0, 0, 0)
@@ -207,10 +227,44 @@ class SearchPage(Page):
             it.setData(ROLE, r)
             it.setToolTip(r.paths[0] if r.paths else r.filename)
             self.results.addItem(it)
+        self.last_results = res
         n_docs = len({r.document_id for r in res})
-        self.summary.setText(f"{len(res)} resultado(s) em {n_docs} documento(s)" +
-                             ("" if res else ". Experimente outros termos, retire filtros ou inclua conteúdo de "
-                                             "autoria não autorizada."))
+        direct = sum(1 for r in res if r.origin == "direto")
+        parts = [f"{len(res)} resultado(s) em {n_docs} documento(s)"]
+        if len(res) > direct:
+            parts.append(f"{direct} diretos e {len(res) - direct} por expansão")
+        authors = Counter(r.author_display for r in res if r.visibility == "autorizado")
+        if authors:
+            parts.append("por autor: " + ", ".join(f"{a} ({n})" for a, n in authors.most_common(5)))
+        years = Counter((r.comment_date or r.doc_created or "")[:4] for r in res)
+        years.pop("", None)
+        if years:
+            parts.append("por ano: " + ", ".join(f"{y} ({n})" for y, n in sorted(years.items(), reverse=True)[:6]))
+        self.summary.setText(" · ".join(parts) + ("" if res else ". Experimente outros termos, retire filtros ou "
+                                                             "inclua conteúdo de autoria não autorizada."))
+        strat = getattr(self.ctx.engine, "last_strategy", None) or []
+        exp = [s_ for s_ in strat if s_["nivel"] != "direto"]
+        self.strategy.setText(
+            ("Pesquisa alargada (poucos resultados diretos): " + "; ".join(
+                f"{'proximidade temática' if s_['nivel'] == 'proximidade' else 'relação entre temas'}: "
+                f"{', '.join(s_.get('termos', [])[:8])}{'…' if len(s_.get('termos', [])) > 8 else ''} "
+                f"({s_['documentos']} documento(s))" for s_ in exp)) if exp and q.text.strip() else "")
+        self.b_export.setEnabled(bool(res))
+        self.docs.clear()
+        try:
+            hits = self.ctx.engine.search_documents(SearchQuery(**{**q.__dict__, "audit": False})) if q.text.strip() else []
+        except QueryParseError:
+            hits = []
+        for h in hits:
+            cat = ", ".join(h.categories) or h.classification
+            head = ("[expansão] " if h.origin != "direto" else "") + (h.filename or h.title)
+            meta = " · ".join(x for x in (cat, ", ".join(h.authors), (h.date or "")[:10]) if x)
+            it = QListWidgetItem(f"{head}\n{meta}\n{' '.join(h.reasons[:2])}")
+            it.setData(ROLE, h)
+            it.setToolTip(h.paths[0] if h.paths else "")
+            self.docs.addItem(it)
+        self.tabs.setTabText(1, f"Documentos ({len(hits)})")
+        self.tabs.setTabText(0, f"Contributos ({len(res)})")
         self.current = None
         self.detail.setHtml(empty_html())
         for b in self.actions:
@@ -226,6 +280,32 @@ class SearchPage(Page):
         for b in self.actions:
             b.setEnabled(bool(r.paths) or b is self.b_window)
         self.detail.setHtml(detail_html(self.ctx, r, self.f_hidden.isChecked()))
+
+    def show_doc(self, item, _prev=None):
+        if item is None:
+            return
+        h = item.data(ROLE)
+        self.current = h.best
+        for b in self.actions:
+            b.setEnabled(bool(h.paths) or b is self.b_window)
+        from .common import esc
+        head = (f"<p><b>{esc(h.filename)}</b>" + (f" · {esc(h.title)}" if h.title else "") + "</p>"
+                + (f"<p><b>Categorias:</b> {esc(', '.join(h.categories))}</p>" if h.categories else "")
+                + (f"<p><b>Classificação:</b> {esc(h.explanation)}</p>" if h.explanation else "")
+                + f"<p><b>Porque aparece:</b> {esc(' '.join(h.reasons))}</p>"
+                + (f"<p><b>Secções:</b> {esc(' | '.join(h.sections))}</p>" if h.sections else "")
+                + "<hr><p><b>Excerto mais relevante</b></p>")
+        self.detail.setHtml(head + detail_html(self.ctx, h.best, self.f_hidden.isChecked()))
+
+    def export_csv(self):
+        from PySide6.QtWidgets import QFileDialog
+        from ..services.theme_sheet import results_to_csv
+        path, _ = QFileDialog.getSaveFileName(self, "Exportar resultados", "resultados_knowledge_hub.csv", "CSV (*.csv)")
+        if path:
+            n = results_to_csv(getattr(self, "last_results", []), path)
+            from .common import info
+            info(self, "Exportar", f"{n} resultado(s) exportado(s) para:\n{path}\n\nSó inclui conteúdo visível "
+                                   "pelas regras de autoria.")
 
     def open_detail_window(self):
         if self.current is not None:

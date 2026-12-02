@@ -16,6 +16,7 @@ from .page_analysis import AnalysisPage
 from .page_home import HomePage
 from .page_library import LibraryPage
 from .page_search import SearchPage
+from .page_sheets import SheetsPage
 
 NAV = [
     ("inicio", "Painel", "home"),
@@ -23,6 +24,7 @@ NAV = [
     ("biblioteca", "Biblioteca", "folder"),
     ("institucionais", "Contributos GIM/GIN/CIG", "star"),
     ("analise", "Analisar documento novo", "open"),
+    ("fichas", "Fichas temáticas", "tag"),
     ("documentos", "Documentos", "file"),
     ("processamento", "Processamento e erros", "alert"),
     ("temas", "Gestão temática", "tag"),
@@ -80,7 +82,7 @@ class MainWindow(QMainWindow):
         self.stack = QStackedWidget()
         self.pages = {
             "inicio": HomePage(ctx), "pesquisa": SearchPage(ctx), "biblioteca": LibraryPage(ctx),
-            "documentos": DocumentsPage(ctx), "institucionais": InstitutionalPage(ctx), "analise": AnalysisPage(ctx),
+            "documentos": DocumentsPage(ctx), "institucionais": InstitutionalPage(ctx), "analise": AnalysisPage(ctx), "fichas": SheetsPage(ctx),
             "processamento": ProcessingPage(ctx), "temas": ThemesPage(ctx), "autores": AuthorsPage(ctx),
             "definicoes": SettingsPage(ctx),
         }

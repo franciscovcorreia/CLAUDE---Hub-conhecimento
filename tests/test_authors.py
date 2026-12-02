@@ -95,3 +95,22 @@ def test_migracao_da_lista_json_antiga(tmp_path):
         {"id": "x", "name": "Pessoa X", "kind": "pessoa", "aliases": [], "initials": [], "emails": []}]}), "utf-8")
     cfg = Config(tmp_path)
     assert [a["name"] for a in cfg.load_authors()] == ["Pessoa X"]
+
+
+def test_dgii_gin_e_grupo_e_nao_contributo_individual(config, conn, tmp_path):
+    from knowledge_hub.demo.ooxml_builders import build_docx
+    from knowledge_hub.indexing.library import Library
+    from knowledge_hub.indexing.service import IndexService
+    from knowledge_hub.core.taxonomy import Taxonomy
+    from knowledge_hub.search.engine import SearchEngine, SearchQuery
+    (tmp_path / "R").mkdir()
+    (tmp_path / "R" / "nota.docx").write_bytes(build_docx(core={"creator": "DGII-GIN"}, blocks=[
+        ("p", ["[EXEMPLO FICTÍCIO] Nota interna sobre a faixa dos 26 GHz."])]))
+    Library(conn).add_folder(str(tmp_path / "R"))
+    IndexService(config).run()
+    row = conn.execute("SELECT visibility, author_kind FROM segments WHERE text LIKE '%26 GHz%'").fetchone()
+    assert row["visibility"] == "institucional" and row["author_kind"] == "grupo"
+    eng = SearchEngine(conn, Taxonomy(config.load_taxonomy()), {a["id"]: a for a in config.load_authors()})
+    r = eng.search(SearchQuery(text="26 GHz"))[0]
+    assert "identificação de grupo" in r.author_display
+    assert eng.search(SearchQuery(text="26 GHz", authors=["francisco_correia"])) == []

@@ -55,6 +55,30 @@ def indexed(tmp_path_factory, demo_root):
     conn.close()
 
 
+@pytest.fixture(scope="session")
+def bench(tmp_path_factory):
+    """Biblioteca sintética de avaliação (knowledge_hub.demo.benchmark) indexada."""
+    import json
+    from knowledge_hub.demo.benchmark import generate as gen_bench
+    data = tmp_path_factory.mktemp("bench")
+    root = gen_bench(data)
+    cfg = Config(tmp_path_factory.mktemp("home_bench"))
+    cfg.settings.workers = 1
+    cfg.settings.backup_before_indexing = False
+    conn = db.connect(cfg.db_path)
+    Library(conn).add_folder(str(root))
+    IndexService(cfg).run()
+    engine = SearchEngine(conn, Taxonomy(cfg.load_taxonomy()), {x["id"]: x for x in cfg.load_authors()})
+    truth = json.loads((data / "verdade.json").read_text("utf-8"))
+
+    def doc_id(code):
+        rel = truth["files"][code].replace("/", os.sep)
+        return conn.execute("SELECT document_id FROM files WHERE path LIKE ?", (f"%{rel}",)).fetchone()[0]
+
+    yield {"config": cfg, "conn": conn, "engine": engine, "truth": truth, "doc_id": doc_id, "data": data}
+    conn.close()
+
+
 def make_tree(base: Path, files: dict[str, str]) -> Path:
     for rel, content in files.items():
         p = base / rel

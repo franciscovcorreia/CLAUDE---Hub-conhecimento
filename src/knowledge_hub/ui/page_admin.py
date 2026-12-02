@@ -170,12 +170,16 @@ class InstitutionalPage(Page):
         did = selected_data(self.table)
         if did is None:
             return
-        r = self.ctx.conn.execute("SELECT class_evidence, class_override FROM documents WHERE id=?", (did,)).fetchone()
+        r = self.ctx.conn.execute("SELECT class_evidence, class_override, class_explanation, class_categories "
+                                  "FROM documents WHERE id=?", (did,)).fetchone()
         ev = json.loads(r["class_evidence"] or "[]")
+        cats = ", ".join(json.loads(r["class_categories"] or "[]"))
         items = "".join(f"<li><b>{esc(e['zona'])}</b> · {esc(e['tipo'])}: {esc(e['valor'])}<br>"
                         f"<span style='color:#56616F'>{esc(e['excerto'])}</span></li>" for e in ev)
         ov = f"<p><b>Decisão manual:</b> {esc(r['class_override'])}</p>" if r["class_override"] else ""
-        self.evidence.setHtml(f"{ov}<p><b>Evidência encontrada</b></p><ul>{items or '<li>Sem evidência.</li>'}</ul>")
+        self.evidence.setHtml(f"{ov}<p><b>Explicação:</b> {esc(r['class_explanation'] or '')}</p>"
+                              + (f"<p><b>Categorias documentais:</b> {esc(cats)}</p>" if cats else "")
+                              + f"<p><b>Evidência encontrada</b></p><ul>{items or '<li>Sem evidência.</li>'}</ul>")
 
     def decide(self, decision):
         did = selected_data(self.table)

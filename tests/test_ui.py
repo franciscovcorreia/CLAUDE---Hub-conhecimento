@@ -64,3 +64,69 @@ def test_janela_principal_pesquisa_e_detalhe(app, indexed, tmp_path):
     an.analyse(str(p))
     assert an.results.count() >= 1 and "Agentes de IA" in an.summary.toPlainText()
     w.close()
+
+
+def test_editor_de_temas_cria_edita_e_remove(app, tmp_path, monkeypatch):
+    from knowledge_hub.config import Config
+    from knowledge_hub.ui import page_admin
+    from knowledge_hub.ui.common import AppContext
+
+    cfg = Config(tmp_path / "home")
+    ctx = AppContext(cfg)
+    page = page_admin.ThemesPage(ctx)
+    page.refresh()
+    n0 = page.tree.topLevelItemCount()
+    answers = iter([("Redes quânticas de teste", True), ("redes quânticas de teste; quantum test networks", True)])
+    monkeypatch.setattr(page_admin.QInputDialog, "getText", staticmethod(lambda *a, **k: next(answers)))
+    page.new_theme()
+    assert page.tree.topLevelItemCount() == n0 + 1
+    tax = cfg.load_taxonomy()
+    new = next(t for t in tax["themes"] if t["label"] == "Redes quânticas de teste")
+    assert new["concepts"] == [["redes quânticas de teste", "quantum test networks"]]
+    # novo conceito no tema selecionado
+    item = next(page.tree.topLevelItem(i) for i in range(page.tree.topLevelItemCount())
+                if page.tree.topLevelItem(i).data(0, 0x0100) == new["id"])
+    page.tree.setCurrentItem(item)
+    monkeypatch.setattr(page_admin.QInputDialog, "getText", staticmethod(lambda *a, **k: ("QKD de teste; test QKD", True)))
+    page.new_concept()
+    assert ["QKD de teste", "test QKD"] in next(t for t in cfg.load_taxonomy()["themes"] if t["id"] == new["id"])["concepts"]
+    # editar o conceito (lista vazia remove-o)
+    item = next(page.tree.topLevelItem(i) for i in range(page.tree.topLevelItemCount())
+                if page.tree.topLevelItem(i).data(0, 0x0100) == new["id"])
+    page.tree.setCurrentItem(item.child(1))
+    monkeypatch.setattr(page_admin.QInputDialog, "getText", staticmethod(lambda *a, **k: ("QKD editado", True)))
+    page.edit_item()
+    assert ["QKD editado"] in next(t for t in cfg.load_taxonomy()["themes"] if t["id"] == new["id"])["concepts"]
+    # remover o tema
+    item = next(page.tree.topLevelItem(i) for i in range(page.tree.topLevelItemCount())
+                if page.tree.topLevelItem(i).data(0, 0x0100) == new["id"])
+    page.tree.setCurrentItem(item)
+    monkeypatch.setattr(page_admin, "ask", lambda *a, **k: True)
+    page.remove_item()
+    assert all(t["id"] != new["id"] for t in cfg.load_taxonomy()["themes"])
+    assert cfg.taxonomy_path.read_text("utf-8").startswith("# Taxonomia")
+
+
+def test_paginas_novas_pesquisa_documentos_fichas(app, bench):
+    from knowledge_hub.ui.common import AppContext
+    from knowledge_hub.ui.main_window import MainWindow
+
+    ctx = AppContext(bench["config"])
+    w = MainWindow(ctx)
+    ctx.search_requested.emit({"text": "drones"})
+    app.processEvents()
+    sp = w.pages["pesquisa"]
+    assert sp.results.count() >= 1 and "proximidade" in sp.strategy.text()
+    assert sp.docs.count() >= 1 and sp.tabs.tabText(1).startswith("Documentos")
+    sp.docs.setCurrentRow(0)
+    assert "Porque aparece" in sp.detail.toPlainText()
+    sp.results.setCurrentRow(0)
+    w.go("fichas")
+    sh = w.pages["fichas"]
+    sh.theme.setCurrentIndex(sh.theme.findData("espectro"))
+    assert sh.list.count() >= 1 and "não representa uma posição institucional" in sh.info.toPlainText()
+    ctx.search_requested.emit({"text": "BoR (24) 123"})
+    app.processEvents()
+    sp.results.setCurrentRow(0)
+    assert "Documentos relacionados" in sp.detail.toPlainText()
+    w.close()

@@ -339,6 +339,10 @@ def insert_document(conn, analyzer: Analyzer, ex: ExtractedDocument, filename: s
          json.dumps(c.evidence, ensure_ascii=False), 1 if c.is_institutional else 0, override, now_iso(),
          ANALYSIS_VERSION))
     doc_id = cur.lastrowid
+    conn.execute("UPDATE documents SET class_explanation=?, class_categories=? WHERE id=?",
+                 (c.explanation, json.dumps(c.categories, ensure_ascii=False), doc_id))
+    for cat in c.categories:
+        conn.execute("INSERT OR IGNORE INTO document_labels(document_id, label) VALUES (?,?)", (doc_id, "cat:" + cat))
     if ex.extra.get("conversa") or ex.extra.get("message_id"):
         conn.execute("UPDATE documents SET thread_key=?, message_id=? WHERE id=?",
                      (ex.extra.get("conversa") or None, ex.extra.get("message_id") or None, doc_id))
@@ -355,12 +359,12 @@ def insert_document(conn, analyzer: Analyzer, ex: ExtractedDocument, filename: s
         cur = conn.execute(
             """INSERT INTO segments(document_id, ordinal, kind, text, anchor_text, heading, stems, text_hash,
                author_raw, author_role, author_id, author_status, author_method, date, page, page_approx, slide,
-               sheet, cell, location, ref, base_relevance, relevance, visibility, extra)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               sheet, cell, location, ref, base_relevance, relevance, visibility, extra, author_kind)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (doc_id, s.ordinal, s.kind, s.text, s.anchor_text, s.heading, s.stems, s.text_hash, s.author_raw,
              s.author_role, m.author_id, m.status, m.method, s.date, s.page, 1 if s.page_approx else 0, s.slide,
              s.sheet, s.cell, s.location, s.ref, s.base_relevance, s.relevance, s.visibility,
-             json.dumps(s.extra, ensure_ascii=False, default=str) if s.extra else None))
+             json.dumps(s.extra, ensure_ascii=False, default=str) if s.extra else None, m.kind))
         sid = cur.lastrowid
         if s.ref:
             ref_to_id[s.ref] = sid
@@ -393,6 +397,7 @@ def recompute_visibility(conn, document_id: int | None = None) -> None:
     params = (document_id,) if document_id else ()
     conn.execute(f"""
         UPDATE segments SET visibility = CASE
+            WHEN author_status='autorizado' AND COALESCE(author_kind,'pessoa')='grupo' THEN 'institucional'
             WHEN author_status='autorizado' THEN 'autorizado'
             WHEN kind IN {_BODY_KINDS_SQL} AND
                  (SELECT is_institutional FROM documents d WHERE d.id=segments.document_id)=1 THEN 'institucional'
@@ -409,8 +414,8 @@ def reapply_authors(conn, registry: AuthorRegistry) -> int:
     with transaction(conn):
         for raw in raws:
             m = registry.match(raw)
-            conn.execute("UPDATE segments SET author_id=?, author_status=?, author_method=? WHERE author_raw=?",
-                         (m.author_id, m.status, m.method, raw))
+            conn.execute("UPDATE segments SET author_id=?, author_status=?, author_method=?, author_kind=? "
+                         "WHERE author_raw=?", (m.author_id, m.status, m.method, m.kind, raw))
         for r in conn.execute("SELECT DISTINCT meta_author FROM documents").fetchall():
             m = registry.match(r[0])
             conn.execute("UPDATE documents SET author_id=?, author_status=?, author_method=? WHERE meta_author IS ?",

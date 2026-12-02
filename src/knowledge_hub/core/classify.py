@@ -59,6 +59,12 @@ _B = r"(?<![A-Za-z0-9])"
 _E = r"(?![A-Za-z0-9])"
 
 
+CATEGORY_OF_KIND = {
+    "resposta_consulta": "Consulta pública", "consulta_publica": "Consulta pública",
+    "parecer": "Parecer", "position_paper": "Documento de posição",
+}
+
+
 @dataclass
 class Classification:
     labels: list[str] = field(default_factory=list)
@@ -67,6 +73,9 @@ class Classification:
     confidence: str | None = None
     is_institutional: bool = False
     evidence: list[dict] = field(default_factory=list)
+    categories: list[str] = field(default_factory=list)
+    structure: list[str] = field(default_factory=list)
+    explanation: str = ""
 
     @property
     def summary(self) -> str:
@@ -106,6 +115,10 @@ class Classifier:
         lim = patterns.get("limiares") or {}
         self.long_doc = int(lim.get("documento_extenso_palavras", 300))
         self.strong_ctx = float(lim.get("contexto_forte", 2))
+        self.strong_struct = float(lim.get("estrutura_forte", 3))
+        self.signals = [(str(x.get("nome", "")), float(x.get("peso", 1)), int(x.get("minimo", 1)),
+                         [re.compile(r) for r in x.get("regex") or []]) for x in patterns.get("sinais_estruturais") or []]
+        self.penalties = [re.compile(r) for r in (patterns.get("penalizacoes") or {}).get("regex") or []]
         self.groups: list[_Group] = []
         for g in patterns.get("grupos") or []:
             pats = [re.compile(_B + p + _E) for p in g.get("expressoes") or []]
@@ -178,6 +191,23 @@ class Classifier:
                                  "valor": DOC_KIND_LABELS.get(kind, kind),
                                  "excerto": _excerpt(ft, ms[0].start(), ms[0].end())})
 
+        # sinais estruturais (independentes da sigla e do nome do ficheiro)
+        body = fold((first_text or "") + "\n" + (full_text or ""))
+        structure: list[str] = []
+        struct_score = 0.0
+        for name, weight, minimum, pats in self.signals:
+            n = sum(len(p.findall(body)) for p in pats)
+            if n >= minimum:
+                structure.append(name)
+                struct_score += weight
+                evidence.append({"zona": "estrutura do documento", "tipo": "estrutura", "valor": name,
+                                 "excerto": f"{n} ocorrência(s)"})
+        penalised = any(p.search(fold(" ".join((_filename_text(filename), title or ""))))
+                        for p in self.penalties)
+        if penalised:
+            evidence.append({"zona": "título/nome do ficheiro", "tipo": "penalização",
+                             "valor": "ata, presenças ou agenda", "excerto": title or filename})
+
         # DGII-GIN contém "GIN": não contar duas vezes a mesma ocorrência
         if "DGII-GIN" in group_w and "GIN" in group_w and group_w["GIN"] <= group_w["DGII-GIN"]:
             group_w.pop("GIN")
@@ -185,7 +215,9 @@ class Classifier:
 
         is_email = family == "email"
         long_doc = word_count >= self.long_doc
-        strong_ctx = ctx_strong >= self.strong_ctx
+        strong_ctx = ctx_strong >= self.strong_ctx or struct_score >= self.strong_struct
+        if struct_score:
+            ctx_any += struct_score
         labels = [g.label for g in self.groups if g.label in group_w]
         level = None
         for g in self.groups:
@@ -194,6 +226,8 @@ class Classifier:
             in_strong = bool(group_strong.get(g.label))
             if is_email:
                 cand = POSSIVEL if ctx_any else NAO_CONFIRMADA
+            elif penalised and not strong_ctx:
+                cand = NAO_CONFIRMADA
             elif g.ambiguous:
                 cand = PROVAVEL if (in_strong and strong_ctx) else (POSSIVEL if ctx_any else NAO_CONFIRMADA)
             elif in_strong and strong_ctx:
@@ -205,7 +239,7 @@ class Classifier:
             else:
                 cand = NAO_CONFIRMADA
             level = _best(level, cand)
-        if level is None and strong_ctx:
+        if level is None and strong_ctx and not penalised and not is_email:
             level = POSSIVEL  # contributo sem identificação de grupo
 
         doc_kind = None
@@ -216,11 +250,54 @@ class Classifier:
                 doc_kind = ranked[1][0]
         score = sum(group_w.values()) + sum(kind_w.values()) + (2 if word_count >= 800 else 1 if long_doc else 0) \
             - (3 if is_email else 0)
-        return Classification(labels=labels, doc_kind=doc_kind, score=round(score, 1), confidence=level,
-                              is_institutional=level in (FORTE, PROVAVEL), evidence=evidence[:20])
+        score += struct_score
+        cls = Classification(labels=labels, doc_kind=doc_kind, score=round(score, 1), confidence=level,
+                             is_institutional=level in (FORTE, PROVAVEL), evidence=evidence[:24],
+                             structure=structure)
+        cls.categories = self._categories(cls, strong_ctx, long_doc)
+        cls.explanation = explain(cls, group_strong, penalised)
+        return cls
+
+    @staticmethod
+    def _categories(c: Classification, strong_ctx: bool, long_doc: bool) -> list[str]:
+        if c.confidence is None:
+            return []
+        cats = [g for g in c.labels if c.confidence != NAO_CONFIRMADA]
+        if c.doc_kind in CATEGORY_OF_KIND:
+            cats.append(CATEGORY_OF_KIND[c.doc_kind])
+        if c.confidence in (FORTE, PROVAVEL, POSSIVEL) and (strong_ctx or long_doc) and c.doc_kind != "consulta_publica":
+            cats.append("Contributo autónomo")
+        if not cats:
+            cats.append("Documento relacionado")
+        return list(dict.fromkeys(cats))
 
 
 _ORDER = {NAO_CONFIRMADA: 0, POSSIVEL: 1, PROVAVEL: 2, FORTE: 3}
+
+
+def explain(c: Classification, group_strong: dict, penalised: bool) -> str:
+    """Explicação legível da classificação (sem inventar: só descreve as evidências encontradas)."""
+    if c.confidence is None:
+        return "Sem evidência de contributo."
+    zones = {}
+    for e in c.evidence:
+        zones.setdefault(e["tipo"], []).append(e)
+    parts = [f"{CONFIDENCE_LABELS.get(c.confidence, c.confidence)}."]
+    if c.labels:
+        where = sorted({e["zona"] for e in zones.get("grupo", [])})
+        parts.append(f"Sigla {'/'.join(c.labels)} encontrada em: {', '.join(where)}.")
+    else:
+        parts.append("Sem sigla GIM/GIN/CIG.")
+    ctx = sorted({f"{e['valor']} ({e['zona']})" for e in zones.get("contributo", [])})
+    if ctx:
+        parts.append("Contexto de contributo: " + "; ".join(ctx[:5]) + ".")
+    if c.structure:
+        parts.append("Estrutura de contributo: " + ", ".join(c.structure) + ".")
+    if penalised:
+        parts.append("Título ou nome indicam ata, presenças ou agenda.")
+    if c.confidence in (POSSIVEL, NAO_CONFIRMADA):
+        parts.append("Requer validação manual.")
+    return " ".join(parts)
 
 
 def _best(a: str | None, b: str) -> str:

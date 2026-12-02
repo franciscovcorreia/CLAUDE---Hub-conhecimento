@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -222,6 +222,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
 MIGRATIONS = {
     # versão 2: relações entre mensagens de correio
     2: [("documents", "thread_key", "TEXT"), ("documents", "message_id", "TEXT")],
+    # versão 3: explicação da classificação, categorias documentais e tipo de autor (pessoa/grupo)
+    3: [("documents", "class_explanation", "TEXT"), ("documents", "class_categories", "TEXT"),
+        ("segments", "author_kind", "TEXT")],
 }
 
 
@@ -233,6 +236,9 @@ def migrate(conn: sqlite3.Connection) -> None:
             if col not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ctype}")
     conn.execute("CREATE INDEX IF NOT EXISTS ix_documents_thread ON documents(thread_key)")
+    conn.execute("""CREATE TABLE IF NOT EXISTS search_audit (
+        id INTEGER PRIMARY KEY, created_at TEXT, query TEXT, filters TEXT, strategy TEXT,
+        direct_count INTEGER, expanded_count INTEGER)""")
     conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
 
 

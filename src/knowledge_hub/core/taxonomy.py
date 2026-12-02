@@ -26,6 +26,8 @@ class Taxonomy:
         self._folded: dict[str, tuple[re.Pattern, dict[str, str]]] = {}
         self._acr: dict[str, re.Pattern] = {}
         self._concept_of: dict[str, list[str]] = {}
+        self._themes_of_term: dict[str, list[str]] = {}
+        self.by_id = {t["id"]: t for t in self.themes}
         self.known_keys: set[str] = set()
         for t in self.themes:
             folded_terms: dict[str, str] = {}
@@ -34,6 +36,9 @@ class Taxonomy:
                 variants = [v for v in concept if v and v.strip()]
                 for v in variants:
                     self.known_keys.add(fold(v))
+                    self._themes_of_term.setdefault(fold(v), [])
+                    if t["id"] not in self._themes_of_term[fold(v)]:
+                        self._themes_of_term[fold(v)].append(t["id"])
                     if _is_acronym(v):
                         acr_terms.append(v)
                     else:
@@ -72,6 +77,63 @@ class Taxonomy:
             if found:
                 hits.append(ThemeHit(tid, sum(found.values()), sorted(found, key=lambda k: -found[k])))
         return hits
+
+    def is_broad(self, phrase: str) -> bool:
+        """Conceito principal de um tema (o primeiro conceito, ou o que contém o nome do tema).
+
+        Pesquisar o conceito principal equivale a pesquisar o tema; por isso pode ser alargado aos conceitos
+        próximos. Conceitos específicos (por exemplo, um ato legislativo) só são alargados sem resultados diretos.
+        """
+        f = fold(phrase)
+        for tid in self._themes_of_term.get(f, []):
+            t = self.by_id[tid]
+            concepts = t.get("concepts", [])
+            if concepts and f in {fold(v) for v in concepts[0]}:
+                return True
+            label_words = set(re.findall(r"\w+", fold(t["label"])))
+            for c in concepts:
+                variants = {fold(v) for v in c}
+                if f not in variants:
+                    continue
+                if fold(t["label"]) in variants:
+                    return True
+                # um termo do conceito faz parte do nome do tema (ex.: «satélites» em «… por satélite»)
+                # (só para palavras com 4 ou mais letras: siglas curtas como «6G» designam conceitos específicos)
+                if any(set(re.findall(r"\w+", v)) and set(re.findall(r"\w+", v)) <= label_words
+                       and min(len(w) for w in re.findall(r"\w+", v)) >= 4 for v in variants):
+                    return True
+        return False
+
+    def themes_of(self, phrase: str) -> list[str]:
+        return list(self._themes_of_term.get(fold(phrase), []))
+
+    def definition(self, theme_id: str) -> str:
+        return self.by_id.get(theme_id, {}).get("definition", "")
+
+    def proximity_concepts(self, theme_ids: list[str], exclude: list[str]) -> list[tuple[str, list[str]]]:
+        """Outros conceitos dos mesmos temas (relação de proximidade). Devolve (tema, termos)."""
+        ex = {fold(x) for x in exclude}
+        out = []
+        for tid in theme_ids:
+            for c in self.by_id.get(tid, {}).get("concepts", []):
+                if not any(fold(v) in ex for v in c):
+                    out.append((tid, c))
+        return out
+
+    def related_concepts(self, theme_ids: list[str], exclude: list[str]) -> list[tuple[str, list[str]]]:
+        """Conceitos dos temas relacionados (relação conceptual mais fraca)."""
+        ex = {fold(x) for x in exclude}
+        out = []
+        seen = set(theme_ids)
+        for tid in theme_ids:
+            for rel in self.by_id.get(tid, {}).get("related", []):
+                if rel in seen or rel not in self.by_id:
+                    continue
+                seen.add(rel)
+                for c in self.by_id[rel].get("concepts", []):
+                    if not any(fold(v) in ex for v in c):
+                        out.append((rel, c))
+        return out
 
     def concept_variants(self, phrase: str) -> list[str]:
         return list(self._concept_of.get(fold(phrase), []))

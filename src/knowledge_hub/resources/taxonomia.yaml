@@ -4,9 +4,16 @@
 # usados como sinónimos na pesquisa. Termos totalmente em maiúsculas (acrónimos) são procurados
 # com distinção de maiúsculas; os restantes sem distinção de maiúsculas nem acentos.
 # Pode ser editada na aplicação (Temas e termos). As alterações aplicam-se após «Reindexar tudo».
+#
+# Relações (da mais forte para a mais fraca), usadas pela pesquisa:
+#   equivalência   termos do mesmo conceito (sinónimos, traduções, siglas): usados sempre
+#   proximidade    outros conceitos do mesmo tema: usados quando a pesquisa direta encontra poucos resultados
+#   relação        conceitos dos temas_relacionados: usados só se os anteriores continuarem insuficientes
+# Os resultados obtidos por proximidade ou relação são identificados como «expansão» e justificados.
 temas:
 - id: telecom
   tema: Telecomunicações
+  definicao: Serviços e redes de comunicações eletrónicas, operadores, interligação e serviço universal.
   conceitos:
   - [telecomunicações, telecommunications, telecom, telecoms]
   - [comunicações eletrónicas, electronic communications]
@@ -16,8 +23,10 @@ temas:
   - [Lei das Comunicações Eletrónicas, LCE]
   - [interconexão, interconnection]
   - [roaming, itinerância]
+  temas_relacionados: [infraestruturas_digitais, regulacao_europeia]
 - id: redes_5g_6g
   tema: Redes 5G e 6G
+  definicao: Redes móveis de quinta e sexta geração, normalização IMT e arquiteturas de rede.
   conceitos:
   - [5G, quinta geração]
   - [6G, sexta geração]
@@ -28,8 +37,10 @@ temas:
   - [Open RAN, O-RAN, RAN aberta]
   - [network slicing, fatiamento de rede, segmentação de rede]
   - [small cells, pequenas células]
+  temas_relacionados: [espectro, licenciamento]
 - id: espectro
   tema: Espectro radioelétrico
+  definicao: Gestão, atribuição, harmonização e utilização do espectro radioelétrico.
   conceitos:
   - [espectro radioelétrico, espectro, radio spectrum, spectrum]
   - [faixa de frequências, faixas de frequências, frequency band, frequency bands, banda de frequências]
@@ -41,11 +52,16 @@ temas:
   - [26 GHz]
   - [700 MHz]
   - ['3,6 GHz', 3.6 GHz, '3,4-3,8 GHz', 3.4-3.8 GHz]
+  - ['3,8-4,2 GHz', 3.8-4.2 GHz, 'faixa dos 3,8-4,2 GHz']
   - [banda dos 6 GHz, 6 GHz band, faixa dos 6 GHz]
   - [RSPG]
   - [WRC, CMR, Conferência Mundial de Radiocomunicações, World Radiocommunication Conference]
+  - [gestão do espectro, spectrum management]
+  - [bandas de frequências, faixas de frequência]
+  temas_relacionados: [licenciamento, redes_5g_6g]
 - id: licenciamento
   tema: Licenciamento e direitos de utilização de frequências
+  definicao: Títulos habilitantes e direitos de utilização de frequências, incluindo leilões e renovações.
   conceitos:
   - [direitos de utilização de frequências, direito de utilização de frequências, spectrum usage rights, rights of use for radio frequencies,
     rights of use]
@@ -55,8 +71,11 @@ temas:
   - [autorização geral, general authorisation, general authorization]
   - [licenciamento local, local licensing, licenças locais, local licences]
   - [renovação de direitos, renewal of rights]
+  - [leilão de espectro, leilões de espectro, spectrum auctions]
+  temas_relacionados: [espectro]
 - id: ia
   tema: Inteligência artificial
+  definicao: Sistemas e modelos de inteligência artificial e respetivo enquadramento regulatório.
   conceitos:
   - [inteligência artificial, artificial intelligence, IA, AI]
   - [Regulamento da IA, AI Act, Regulamento Inteligência Artificial, Artificial Intelligence Act]
@@ -65,57 +84,79 @@ temas:
   - [IA generativa, generative AI, GenAI]
   - [modelos de finalidade geral, general-purpose AI, GPAI, IA de finalidade geral]
   - [sistemas de risco elevado, high-risk AI systems, alto risco]
+  - [modelos de fundação, foundation models]
+  - [governação da IA, AI governance]
+  - [sistemas de IA, AI systems]
+  temas_relacionados: [agentes_ia, sandboxes_ia]
 - id: agentes_ia
   tema: Agentes de IA
+  definicao: Sistemas de IA capazes de agir com autonomia para atingir objetivos.
   conceitos:
   - [agentes de IA, agente de IA, AI agents, AI agent]
   - [agentes autónomos, autonomous agents]
   - [IA agêntica, agentic AI]
   - [sistemas multiagente, multi-agent systems]
+  - [sistemas autónomos, autonomous systems]
+  temas_relacionados: [ia]
 - id: sandboxes_ia
   tema: Sandboxes de inteligência artificial
+  definicao: Ambientes de testagem regulamentar para sistemas de IA e outras inovações.
   conceitos:
   - [sandboxes de IA, sandbox de IA, AI regulatory sandboxes, AI regulatory sandbox, AI sandboxes, AI sandbox]
   - [sandbox regulatório, sandboxes regulatórios, regulatory sandbox, regulatory sandboxes, ambiente de testagem regulamentar, ambientes de testagem
       da regulamentação]
   - [testes em condições reais, real-world testing, testing in real world conditions]
+  temas_relacionados: [ia, zlt]
 - id: nuvem
   tema: Computação em nuvem
+  definicao: Serviços de computação em nuvem e na periferia da rede.
   conceitos:
   - [computação em nuvem, cloud computing, cloud, nuvem]
   - [serviços de computação em nuvem, cloud services, serviços cloud]
   - [edge computing, computação de proximidade, computação na periferia]
   - [hiperescala, hyperscaler, hyperscalers]
   - [Data Act, Regulamento dos Dados]
+  temas_relacionados: [centros_dados]
 - id: centros_dados
   tema: Centros de dados
+  definicao: Instalações de alojamento de equipamentos de computação e respetiva eficiência e resiliência.
   conceitos:
   - [centros de dados, centro de dados, data centers, data center, data centres, data centre, datacenter, datacenters]
   - [colocalização, colocation]
   - [eficiência energética dos centros de dados, data centre energy efficiency]
+  temas_relacionados: [nuvem, infraestruturas_digitais]
 - id: cabos_submarinos
   tema: Cabos submarinos
+  definicao: Cabos submarinos de comunicações e estações de amarração.
   conceitos:
   - [cabos submarinos, cabo submarino, submarine cables, submarine cable, subsea cables, subsea cable]
   - [estações de amarração, estação de amarração, landing stations, landing station, cable landing station]
   - [conectividade internacional, international connectivity]
+  - [infraestruturas submarinas, subsea infrastructure, submarine infrastructure]
+  - [proteção de cabos, cable protection]
+  temas_relacionados: [infraestruturas_digitais]
 - id: drones
   tema: Drones
+  definicao: Aeronaves não tripuladas, U-space e respetivas comunicações.
   conceitos:
   - [drones, drone]
   - [aeronaves não tripuladas, unmanned aircraft, UAS, UAV]
   - [U-space, espaço U]
   - [sistemas de aeronaves não tripuladas, unmanned aircraft systems]
+  temas_relacionados: [espectro, zlt]
 - id: veiculos
   tema: Veículos autónomos e conectados
+  definicao: Veículos autónomos e conectados e sistemas de transporte inteligentes cooperativos.
   conceitos:
   - [veículos autónomos, veículo autónomo, autonomous vehicles, autonomous vehicle, self-driving]
   - [veículos conectados, veículos ligados, connected vehicles, connected cars]
   - [C-ITS, sistemas de transporte inteligentes cooperativos, cooperative intelligent transport systems]
   - [V2X, C-V2X, V2V, V2I]
   - [condução automatizada, automated driving, mobilidade conectada e automatizada, connected and automated mobility]
+  temas_relacionados: [espectro, zlt]
 - id: espaco_satelite
   tema: Espaço e comunicações por satélite
+  definicao: Comunicações por satélite, constelações e redes não terrestres.
   conceitos:
   - [comunicações por satélite, satellite communications, satcom]
   - [satélite, satélites, satellite, satellites]
@@ -125,8 +166,10 @@ temas:
   - [setor espacial, space sector, política espacial, space policy]
   - [direct-to-device, D2D, direct to device, ligação direta ao dispositivo]
   - [NTN, redes não terrestres, non-terrestrial networks]
+  temas_relacionados: [espectro]
 - id: metaverso
   tema: Metaverso
+  definicao: Mundos virtuais, realidade virtual, aumentada e estendida.
   conceitos:
   - [metaverso, metaverse]
   - [mundos virtuais, virtual worlds]
@@ -134,8 +177,10 @@ temas:
   - [realidade aumentada, augmented reality]
   - [realidade estendida, extended reality, XR]
   - [Web 4.0]
+  temas_relacionados: [infraestruturas_digitais]
 - id: quantica
   tema: Computação quântica
+  definicao: Computação, comunicação e criptografia quânticas.
   conceitos:
   - [computação quântica, quantum computing]
   - [tecnologias quânticas, quantum technologies]
@@ -143,15 +188,19 @@ temas:
   - [distribuição quântica de chaves, quantum key distribution, QKD]
   - [criptografia pós-quântica, post-quantum cryptography, PQC]
   - [EuroQCI]
+  temas_relacionados: [ciberseguranca]
 - id: zlt
   tema: Zonas Livres Tecnológicas
+  definicao: Zonas Livres Tecnológicas e outros ambientes de experimentação.
   conceitos:
   - [Zonas Livres Tecnológicas, Zona Livre Tecnológica, ZLT, ZLTs]
   - [testbeds, testbed, bancos de ensaio, banco de ensaio]
   - [living labs, laboratórios vivos]
   - [experimentação, experimentation]
+  temas_relacionados: [sandboxes_ia]
 - id: regulacao_europeia
   tema: Regulação europeia
+  definicao: Instituições, atos e processos regulatórios da União Europeia e da CEPT.
   conceitos:
   - [Comissão Europeia, European Commission]
   - [BEREC, ORECE]
@@ -165,15 +214,19 @@ temas:
   - [mercado único digital, digital single market]
   - [Parlamento Europeu, European Parliament]
   - [Conselho da UE, Council of the EU, Conselho da União Europeia, Council of the European Union]
+  temas_relacionados: [consultas]
 - id: inovacao
   tema: Inovação tecnológica
+  definicao: Inovação tecnológica, tecnologias emergentes e investigação.
   conceitos:
   - [inovação, innovation, inovação tecnológica, technological innovation]
   - [tecnologias emergentes, emerging technologies, tecnologias disruptivas, disruptive technologies]
   - [startups, start-ups]
   - [investigação e desenvolvimento, research and development, I&D, R&D]
+  temas_relacionados: []
 - id: infraestruturas_digitais
   tema: Infraestruturas digitais
+  definicao: Redes de capacidade muito elevada, conectividade e resiliência das infraestruturas.
   conceitos:
   - [infraestruturas digitais, digital infrastructure, digital infrastructures, infraestrutura digital]
   - [redes de capacidade muito elevada, very high capacity networks, VHCN]
@@ -182,31 +235,42 @@ temas:
   - [conectividade, connectivity]
   - [infraestruturas críticas, critical infrastructure, critical infrastructures]
   - [resiliência, resilience]
+  temas_relacionados: [telecom]
 - id: ciberseguranca
   tema: Cibersegurança
+  definicao: Segurança das redes e serviços e respetivo quadro regulatório.
   conceitos:
   - [cibersegurança, cybersecurity, cyber security]
   - [NIS2, Diretiva NIS 2, NIS 2]
   - [ENISA]
   - [segurança das redes, network security]
   - [Cyber Resilience Act, Regulamento de Ciber-resiliência, CRA]
+  temas_relacionados: [infraestruturas_digitais]
 - id: iot
   tema: Internet das coisas
+  definicao: Internet das coisas e comunicações máquina a máquina.
   conceitos:
   - [Internet das coisas, Internet of Things, IoT]
   - [M2M, máquina a máquina, machine-to-machine]
   - [sensores, sensors]
+  temas_relacionados: [redes_5g_6g]
 - id: plataformas
   tema: Plataformas e serviços digitais
+  definicao: Plataformas e serviços digitais e respetiva regulação.
   conceitos:
   - [plataformas digitais, digital platforms, plataforma digital]
   - [Regulamento dos Serviços Digitais, Digital Services Act, DSA]
   - [Regulamento dos Mercados Digitais, Digital Markets Act, DMA]
   - [coordenador dos serviços digitais, digital services coordinator]
+  temas_relacionados: [regulacao_europeia]
 - id: consultas
   tema: Consultas públicas e contributos
+  definicao: Consultas públicas, pedidos de contributos e respetivas respostas.
   conceitos:
   - [consulta pública, consultas públicas, public consultation, public consultations]
   - [call for evidence, call for input, pedido de contributos]
   - [resposta à consulta, consultation response, respostas à consulta]
   - [position paper, documento de posição]
+  - [respostas a consultas públicas, public consultation responses, consultation responses]
+  - [questionário, questionnaire]
+  temas_relacionados: [regulacao_europeia]

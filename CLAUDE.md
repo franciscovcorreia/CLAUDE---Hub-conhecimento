@@ -34,3 +34,7 @@ Estas regras aplicam-se a todo o trabalho neste repositório e prevalecem sobre 
 - Nunca inventar autores, datas, páginas, caminhos ou citações.
 - Textos da interface e documentação em português de Portugal.
 - Executar `python -m pytest` antes de cada commit.
+- Não fazer push, merge ou publicação sem autorização explícita do utilizador. Manter uma versão de referência
+  (etiqueta `vX.Y.Z` e ramo `referencia/vX.Y.Z`) antes de alterações de fundo.
+- Medir a qualidade da pesquisa com `scripts/avaliar_pesquisa.py` (afinação e validação) antes e depois de
+  alterar o motor; nunca apresentar métricas não medidas.

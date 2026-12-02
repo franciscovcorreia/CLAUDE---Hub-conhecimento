@@ -28,13 +28,18 @@ class AnalysisPage(Page):
         top = QHBoxLayout()
         top.addWidget(b)
         top.addWidget(self.file_label, 1)
+        self.b_index = QPushButton("Acrescentar à biblioteca e indexar…")
+        self.b_index.setToolTip("O documento só é indexado de forma permanente com a sua autorização.")
+        self.b_index.setEnabled(False)
+        self.b_index.clicked.connect(self.index_document)
+        top.addWidget(self.b_index)
         self.root.addLayout(top)
         split = QSplitter(Qt.Horizontal)
         left = QWidget()
         ll = QVBoxLayout(left)
         ll.setContentsMargins(0, 0, 0, 0)
         self.summary = QTextBrowser()
-        self.summary.setMaximumHeight(260)
+        self.summary.setMaximumHeight(340)
         ll.addWidget(self.summary)
         lab = QLabel("Contributos históricos relacionados")
         lab.setObjectName("SectionTitle")
@@ -82,12 +87,31 @@ class AnalysisPage(Page):
         if c.confidence:
             cls += f" ({CONFIDENCE_LABELS.get(c.confidence, c.confidence)})"
         themes = "".join(f"<li><b>{esc(t[1])}</b>: {esc(', '.join(t[2]))}</li>" for t in a.themes) or "<li>Nenhum tema da taxonomia.</li>"
+        comp = ""
+        for label, mine, hist in a.comparisons[:4]:
+            m = "".join(f"<li>{esc(x[:300])}</li>" for x in mine) or "<li>—</li>"
+            h = "".join(f"<li>{esc(r.quote[:300])}<br><small>{esc(r.author_display)} · "
+                        f"{esc((r.comment_date or r.doc_created)[:10])} · {esc(r.filename)}</small></li>" for r in hist) \
+                or "<li>Sem contributos históricos visíveis.</li>"
+            comp += f"<p><b>{esc(label)}</b></p><p>No documento novo:</p><ul>{m}</ul><p>Contributos históricos:</p><ul>{h}</ul>"
+        div = "".join(f"<li>Formulação histórica com indício de <b>{esc(st)}</b> (o documento novo indica {esc(new)}): "
+                      f"«{esc(r.quote[:250])}» · {esc(r.author_display)} · {esc(r.filename)}</li>"
+                      for r, st, new in a.divergences)
         self.summary.setHtml(
             f"<p><b>{esc(a.title)}</b> · {a.words} palavras" + (f" · autor nos metadados: {esc(a.author)}" if a.author else "") +
             f"</p><p><b>Classificação:</b> {esc(cls)}</p><p><b>Temas encontrados</b></p><ul>{themes}</ul>"
             f"<p><b>Entidades:</b> {esc(', '.join(a.entities)) or '—'}</p>"
             f"<p><b>Termos usados na procura:</b> {esc(', '.join(a.key_terms)) or '—'}</p>"
-            + (f"<p style='color:#8A4B00'>{esc(' '.join(a.notes))}</p>" if a.notes else ""))
+            + (f"<p style='color:#8A4B00'>{esc(' '.join(a.notes))}</p>" if a.notes else "")
+            + f"<p><b>Documentos relacionados ({len(a.documents)})</b></p><ul>"
+            + "".join(f"<li>{esc(h.filename)} · {esc(', '.join(h.categories) or h.classification)}</li>"
+                      for h in a.documents[:10]) + "</ul>"
+            + f"<p><b>Comentários e alterações de autores autorizados:</b> {len(a.comments)}</p>"
+            + (f"<p><b>Autores:</b> {esc(', '.join(f'{x} ({n})' for x, n in a.authors))}</p>" if a.authors else "")
+            + (f"<h3>Comparação de contextos</h3>{comp}" if comp else "")
+            + (f"<h3>Possíveis divergências (a verificar)</h3><p><i>Indícios automáticos baseados em expressões "
+               f"de concordância ou discordância; não são conclusões.</i></p><ul>{div}</ul>" if div else ""))
+        self.b_index.setEnabled(True)
         self.results.clear()
         for r in a.related:
             it = QListWidgetItem()
@@ -99,6 +123,18 @@ class AnalysisPage(Page):
         if a.related:
             self.results.setCurrentRow(0)
         self.last = a
+
+    def index_document(self):
+        from .common import ask
+        a = getattr(self, "last", None)
+        if a is None:
+            return
+        if not ask(self, "Indexar documento", f"Acrescentar este documento à biblioteca de forma permanente?\n\n{a.path}"
+                                              "\n\nO ficheiro original não é alterado nem copiado."):
+            return
+        fid = self.ctx.library.add_file(a.path)
+        self.ctx.navigate.emit("biblioteca")
+        self.window().pages["biblioteca"].start(folder_ids=[fid])
 
     def show_detail(self, item, _prev=None):
         if item is None:

@@ -49,6 +49,16 @@ def main(argv=None) -> int:
     interrupted = db.mark_interrupted_runs(ctx.conn)
     win = MainWindow(ctx)
     win.show()
+    from .indexing.analysis import ANALYSIS_VERSION
+    old = ctx.conn.execute("SELECT COUNT(*) FROM documents WHERE COALESCE(analysis_version,0) < ?",
+                           (ANALYSIS_VERSION,)).fetchone()[0]
+    if old and QMessageBox.question(
+            win, "Nova versão da análise",
+            f"{old} documento(s) foram analisados por uma versão anterior. Para aplicar a nova classificação e "
+            "a nova pesquisa, é necessário reindexar (os ficheiros originais não são alterados).\n\n"
+            "Pretende reindexar agora?") == QMessageBox.Yes:
+        ctx.service.force_reindex()
+        ctx.navigate.emit("biblioteca:resume")
     pending = ctx.conn.execute("SELECT COUNT(*) FROM files WHERE status='pendente'").fetchone()[0]
     if interrupted and pending:
         if QMessageBox.question(win, "Indexação interrompida",

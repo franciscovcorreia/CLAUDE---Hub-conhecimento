@@ -62,6 +62,18 @@ class Library:
         cur = self.conn.execute("INSERT INTO folders(path, path_key, added_at) VALUES (?,?,?)", (full, key, now_iso()))
         return cur.lastrowid, warnings
 
+    def add_file(self, path: str) -> int:
+        """Acrescenta um ficheiro avulso (por exemplo, um documento analisado que o utilizador decidiu indexar)."""
+        if not path or not os.path.isfile(path):
+            raise ValueError(f"O ficheiro não existe ou não está acessível: {path}")
+        full = os.path.normpath(os.path.abspath(path))
+        key = path_key(full)
+        row = self.conn.execute("SELECT id FROM folders WHERE path_key=?", (key,)).fetchone()
+        if row:
+            return row["id"]
+        return self.conn.execute("INSERT INTO folders(path, path_key, added_at) VALUES (?,?,?)",
+                                 (full, key, now_iso())).lastrowid
+
     def remove_folder(self, folder_id: int) -> None:
         with transaction(self.conn):
             self.conn.execute("DELETE FROM folders WHERE id=?", (folder_id,))

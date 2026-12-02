@@ -57,6 +57,11 @@ Avaliei o Streamlit como alternativa para uso sem administrador. Conclusão: man
 | Indexação em segundo plano | Sim, com progresso e cancelamento | O modelo de reexecução do Streamlit complica tarefas longas |
 | Distribuição | Um .exe ou ZIP | Python, dependências e um navegador |
 
+Nota: a recolha de estatísticas e o endereço do servidor do Streamlit configuram-se em `.streamlit/config.toml`
+(`[browser] gatherUsageStats = false` e `[server] address = "127.0.0.1"`). Isto não substitui uma auditoria
+de todas as comunicações. Decisão atual: manter o PySide6 e não mudar de tecnologia a meio do desenvolvimento,
+sem excluir uma versão Streamlit no futuro.
+
 O Streamlit não resolve o problema da autorização: se o posto bloqueia executáveis não autorizados, também
 bloqueia o `python.exe` necessário ao Streamlit. Acrescenta ainda uma porta de rede e telemetria, contrárias aos
 requisitos de confidencialidade. Se no futuro for necessário acesso pelo navegador (por exemplo, num servidor

@@ -179,6 +179,16 @@ def scan_folders(conn: sqlite3.Connection, folder_ids: list[int] | None, *, exte
             break
         stats.folders += 1
         root = folder["path"]
+        if os.path.isfile(long_path(root)):  # ficheiro avulso acrescentado pelo utilizador
+            ext = os.path.splitext(root)[1].lower()
+            if ext in extensions:
+                key = path_key(root)
+                fid = seen_global.get(key) or _upsert_file(conn, root, key, os.stat(long_path(root)), stats)
+                seen_global[key] = fid
+                stats.seen += 1
+                conn.execute("INSERT OR IGNORE INTO file_folders(file_id, folder_id) VALUES (?,?)", (fid, folder["id"]))
+            conn.execute("UPDATE folders SET last_scan_at=?, last_status='atualizada' WHERE id=?", (now_iso(), folder["id"]))
+            continue
         if not os.path.isdir(long_path(root)):
             stats.unavailable.append(root)
             stats.errors.append((root, "Pasta indisponível (desligada, movida ou sem acesso). "

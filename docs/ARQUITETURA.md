@@ -128,32 +128,77 @@ Alterar a lista de autores reaplica as regras a todo o índice sem reler os fich
 
 ## 6. Classificação GIM/GIN/DGII-GIN/CIG
 
-Os padrões estão em `priority_document_patterns.yaml`. A pontuação soma evidências por zona com pesos: nome do
-ficheiro (4), título e assunto (3), metadados (3), cabeçalhos e primeiras páginas (2), conteúdo integral (1,
-limitado a 3 ocorrências). As siglas só contam em maiúsculas no corpo do texto. GIM, GIN, DGII-GIN e CIG são
-classificados separadamente; CIG é marcado como ambíguo.
+Os padrões estão em `priority_document_patterns.yaml`. Três famílias de evidência, combinadas:
+
+1. **Siglas de grupo** (GIM, GIN, DGII-GIN, CIG), pesadas por zona: nome do ficheiro (4), título e assunto (3),
+   metadados (3), cabeçalhos e primeiras páginas (2), texto integral (1, máximo 3 ocorrências). No corpo só
+   contam em maiúsculas. CIG é marcado como ambíguo.
+2. **Contexto de contributo**: tipos documentais (resposta a consulta, documento de posição, parecer, contributo
+   técnico, comentários consolidados, observações técnicas, resposta institucional, contributo para grupo de
+   trabalho…), com frases e expressões regulares editáveis.
+3. **Sinais estruturais** (0.3.0), independentes da sigla e do nome: perguntas e respostas, recomendações ou
+   conclusões, propostas de alteração ou de redação, observações na generalidade ou na especialidade,
+   destinatário institucional, questionário, identificador de processo. Com soma ≥ 3, valem como contexto forte.
+
+**Penalizações**: título ou nome com «ata», «presenças», «agenda», «ordem de trabalhos»: a sigla isolada fica não
+confirmada.
 
 | Nível | Regra | Institucional |
 |---|---|---|
-| Correspondência forte | Sigla numa zona forte e contexto de contributo (≥ 2) numa zona forte | Sim |
-| Correspondência provável | Sigla numa zona forte e contexto só no corpo; sigla só no corpo com contexto forte; CIG com contexto forte | Sim |
-| Possível correspondência | Sigla numa zona forte em documento extenso sem contexto; contexto sem sigla; mensagens de correio | Não |
-| Correspondência não confirmada | Sigla sem qualquer contexto | Não |
+| Correspondência forte | Sigla em zona forte e contexto forte (expressões ou estrutura) | Sim |
+| Correspondência provável | Sigla em zona forte com contexto só no corpo; sigla só no corpo com contexto forte; CIG com contexto forte | Sim |
+| Possível correspondência | Sigla em zona forte em documento extenso sem contexto; contributo autónomo sem sigla; mensagens | Não |
+| Correspondência não confirmada | Sigla sem contexto, ou documento penalizado | Não |
 
-Uma sigla isolada nunca classifica um documento como contributo. A evidência fica registada e é visível; as
-decisões manuais (confirmar ou rejeitar) prevalecem e são guardadas por hash do conteúdo. A classificação é
-independente do filtro de autores. Variantes encontradas nos nomes de ficheiros são propostas para aprovação.
+Cada documento recebe **categorias documentais** (GIM, GIN, DGII-GIN, CIG, Consulta pública, Parecer, Documento
+de posição, Contributo autónomo, Documento relacionado) e uma **explicação legível** gravada na base de dados
+(`class_explanation`). A classificação é independente do filtro de autores. As decisões manuais prevalecem.
 
 ## 7. Pesquisa
 
-A pesquisa do utilizador é convertida numa expressão FTS5 segura (todos os termos entre aspas): cada palavra é
-procurada na forma normalizada e pelos radicais PT e EN; expressões da taxonomia são expandidas para os
-conceitos equivalentes; suporta frases, OU, exclusões e prefixos. A ordenação usa BM25 (texto 1,0; texto
-comentado 0,6; secção 0,4; radicais 0,35), com reforço para autores autorizados, documentos institucionais,
-comentários e relevância temática. Citações idênticas (mesmo texto, tipo e autor) são agrupadas.
+### 7.1 Pesquisa direta
 
-A relevância temática (0 a 100) resulta dos temas encontrados, entidades, tipo de conteúdo, extensão e autoria.
-A justificação apresentada indica os termos correspondentes, temas, autor autorizado e classificação.
+A pesquisa é dividida em grupos (conceitos da taxonomia, frases entre aspas, palavras). Cada palavra é
+procurada na forma normalizada e pelos radicais PT e EN; cada conceito pelos termos equivalentes. FTS5 com
+BM25 (texto 1,0; texto comentado 0,6; secção 0,4; radicais 0,35).
+
+### 7.2 Relevância (0.3.0)
+
+A relevância textual (BM25) é o critério principal. Reforços aplicados só a resultados que já correspondem:
+expressão completa no excerto (+25 %), termo no título da secção (+10 %), tema do excerto igual ao do conceito
+pesquisado (+15 %), todos os termos no excerto (+10 %), comentário ou alteração (+5 %). Autoria autorizada ou
+documento institucional: +3 % apenas (antes +30 % e +25 %), para não confundir relevância textual com
+institucional. A data não influencia a ordem por relevância.
+
+### 7.3 Expansão tipada e auditável
+
+| Relação | Origem | Quando é usada |
+|---|---|---|
+| Equivalência | termos do mesmo conceito | sempre |
+| Proximidade | outros conceitos do mesmo tema | sem resultados diretos; ou com menos de 5 documentos, só para o conceito principal do tema |
+| Relação conceptual | conceitos de `temas_relacionados` (só termos com 4+ letras) | só se as anteriores não encontrarem nada |
+
+Não há expansão com frases entre aspas, com OU explícito, nem quando o utilizador a desliga. Os resultados
+expandidos ficam marcados «EXPANSÃO», com a razão (termo, tema e relação), e pontuação reduzida (×0,6 ou ×0,4).
+Cada pesquisa é registada localmente na tabela `search_audit` (pesquisa, filtros, estratégia e contagens).
+
+### 7.4 Pesquisa ao nível do documento
+
+`search_documents` encontra documentos em que todos os elementos da pesquisa ocorrem, mesmo em secções
+diferentes, e devolve os excertos de cada elemento, as secções e as razões. A interface apresenta-a no
+separador «Documentos».
+
+### 7.5 Relações entre documentos
+
+`services/relations.py`, calculadas a pedido: duplicado (≥ 90 % de parágrafos iguais e tamanho semelhante),
+versão (≥ 30 % de parágrafos comuns, ou mesmo nome base ou título não genérico), mesma conversa, referência
+cruzada (identificador comum ou título citado), relacionado (temas e entidades comuns e vocabulário
+característico semelhante, por TF-IDF sobre o vocabulário FTS5) e apenas terminologia comum. Documentos sem
+conteúdo visível não são mostrados.
+
+### 7.6 Avaliação
+
+Ver [AVALIACAO_PESQUISA.md](AVALIACAO_PESQUISA.md).
 
 ## 8. Indexação incremental, deduplicação e retoma
 

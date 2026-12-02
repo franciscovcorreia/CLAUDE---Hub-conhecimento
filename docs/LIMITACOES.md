@@ -57,4 +57,13 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 17. **Conversas de correio em .msg**: a ligação entre mensagens usa os cabeçalhos de transporte, quando existem,
     ou o tópico da conversa; mensagens .msg de rascunho ou exportadas sem cabeçalhos podem não ficar ligadas.
 18. **Análise de documentos novos**: os termos característicos são obtidos por regras (temas e frequência), sem
-    compreensão semântica.
+    compreensão semântica. As «possíveis divergências» baseiam-se em expressões de concordância ou discordância
+    e produzem falsos alarmes; servem apenas para orientar a leitura.
+19. **Expansão de pesquisa**: depende da qualidade da taxonomia (conceitos e `temas_relacionados`). Conceitos
+    ausentes da taxonomia não são expandidos; sugestões de termos novos continuam a exigir aprovação.
+20. **Métricas de qualidade**: medidas em bibliotecas sintéticas pequenas, escritas pelo autor do motor; não
+    estimam o desempenho com documentos reais (ver AVALIACAO_PESQUISA.md).
+21. **Relações entre documentos**: calculadas a pedido; em bibliotecas muito grandes podem demorar alguns
+    segundos por documento.
+22. **Sinais estruturais**: um documento real com estrutura de perguntas e respostas pode não ser um contributo
+    (por exemplo, um questionário recebido). Fica como «possível correspondência» para validação.
