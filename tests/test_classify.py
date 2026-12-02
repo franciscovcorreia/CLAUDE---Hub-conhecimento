@@ -12,7 +12,7 @@ LONG = "Texto de desenvolvimento sobre espectro e redes. " * 80
     ("contributo-gin consulta.docx", "GIN"),
     ("GIM Contributions on AI.pptx", "GIM"),
     ("GIM_Contribution_v2.docx", "GIM"),
-    ("2026_DGII-GIN_resposta.docx", "DGII-GIN"),
+    ("2026_DGII-GIN_resposta_consulta.docx", "DGII-GIN"),
 ])
 def test_variantes_no_nome_do_ficheiro(filename, label):
     c = Classifier().classify(filename=filename, full_text=LONG, word_count=800)
@@ -39,7 +39,7 @@ def test_dgii_gin_nao_duplica_gin():
 
 def test_cig_ambiguo_sem_contexto_de_contributo():
     c = Classifier().classify(filename="Nota reuniao CIG.txt", full_text="A CIG apresentou o plano anual.", word_count=6)
-    assert "CIG" in c.labels and not c.is_institutional and c.confidence == "baixa"
+    assert "CIG" in c.labels and not c.is_institutional and c.confidence == "não confirmada"
 
 
 def test_cig_com_contributo_e_consulta():
@@ -55,7 +55,7 @@ def test_acronimo_em_minusculas_no_corpo_nao_conta():
 def test_documento_de_contributo_sem_grupo_e_candidato():
     c = Classifier().classify(filename="Resposta a consulta publica BEREC.docx",
                               title="Resposta da ANACOM à consulta pública", full_text=LONG, word_count=800)
-    assert not c.is_institutional and c.doc_kind == "resposta_consulta" and c.confidence == "baixa"
+    assert not c.is_institutional and c.doc_kind == "resposta_consulta" and c.confidence == "possível"
 
 
 @pytest.mark.parametrize("title,kind", [
@@ -84,6 +84,38 @@ def test_evidencia_registada():
 
 
 def test_termos_adicionais_configuraveis():
-    c = Classifier([{"term": "nota de enquadramento", "doc_kind": "contributo_tecnico"}]).classify(
+    c = Classifier(extra_terms=[{"term": "nota de enquadramento", "doc_kind": "contributo_tecnico"}]).classify(
         filename="GIN nota de enquadramento.docx", word_count=50)
     assert c.doc_kind == "contributo_tecnico" and c.is_institutional
+
+
+def test_sigla_isolada_nao_classifica():
+    # sigla no nome de um documento extenso, sem qualquer contexto de contributo
+    c = Classifier().classify(filename="GIM 2025.docx", full_text=LONG, word_count=800)
+    assert "GIM" in c.labels and not c.is_institutional and c.confidence == "possível"
+    c = Classifier().classify(filename="ata.docx", full_text="Presentes: GIM e CIG.", word_count=5)
+    assert not c.is_institutional and c.confidence == "não confirmada"
+
+
+@pytest.mark.parametrize("kw,level", [
+    ({"filename": "Contributos GIM.docx"}, "forte"),
+    ({"filename": "GIM.docx", "full_text": "Segue o contributo da equipa. " * 30, "word_count": 150}, "provável"),
+    ({"filename": "x.docx", "title": "Resposta à consulta pública", "full_text": "Posição GIN. " * 5,
+      "word_count": 30}, "provável"),
+    ({"filename": "Contributo CIG consulta.docx"}, "provável"),
+    ({"filename": "Contributos GIN.eml", "family": "email"}, "possível"),
+])
+def test_quatro_niveis_de_confianca(kw, level):
+    assert Classifier().classify(**kw).confidence == level
+
+
+def test_padroes_editaveis_no_ficheiro_yaml(tmp_path):
+    from knowledge_hub.config import Config
+    cfg = Config(tmp_path)
+    data = cfg.load_patterns()
+    data["grupos"].append({"rotulo": "GTX", "institucional": True, "ambiguo": False, "expressoes": ["GTX"]})
+    cfg.save_patterns(data)
+    cfg.add_classification_phrase("nota de enquadramento", "contributo_tecnico")
+    c = Classifier(cfg.load_patterns()).classify(filename="GTX nota de enquadramento.docx")
+    assert c.labels == ["GTX"] and c.confidence == "forte" and c.doc_kind == "contributo_tecnico"
+    assert cfg.patterns_path.read_text("utf-8").startswith("# Padrões")  # comentários preservados

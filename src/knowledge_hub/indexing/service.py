@@ -27,6 +27,7 @@ from typing import Callable
 
 from ..config import Config
 from ..core.authors import AuthorRegistry
+from ..core.classify import CONFIRMADA, REJEITADA
 from ..core.models import ExtractedDocument, ExtractionError, ExtractionUnavailable
 from ..extractors import FAMILY, SUPPORTED_EXTENSIONS, ExtractContext, extract_file
 from ..storage import db
@@ -430,9 +431,9 @@ def set_classification_override(conn, document_id: int, decision: str | None, no
         for d in conn.execute("SELECT id, class_score, class_confidence, is_institutional FROM documents WHERE sha256=?",
                               (row["sha256"],)).fetchall():
             if decision == "confirmado":
-                inst, conf = 1, "confirmada manualmente"
+                inst, conf = 1, CONFIRMADA
             elif decision == "rejeitado":
-                inst, conf = 0, "rejeitada manualmente"
+                inst, conf = 0, REJEITADA
             else:
                 inst, conf = None, None
             if inst is None:

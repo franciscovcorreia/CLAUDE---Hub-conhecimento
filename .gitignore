@@ -1,12 +1,113 @@
+# ============================================================================
+# Knowledge Hub: o repositório contém APENAS código-fonte, configuração por
+# defeito e documentação. Nunca documentos, bases de dados, registos ou
+# cópias de segurança (ver CLAUDE.md, regras de arquitetura 3 e 4).
+# ============================================================================
+
+# --- Documentos (de qualquer origem) ---------------------------------------
+*.doc
+*.docx
+*.docm
+*.dot
+*.dotx
+*.pdf
+*.xls
+*.xlsx
+*.xlsm
+*.xlsb
+*.ppt
+*.pptx
+*.pptm
+*.odt
+*.ods
+*.odp
+*.rtf
+*.csv
+*.tsv
+*.txt
+*.htm
+*.html
+*.xml
+*.json
+*.yaml
+*.yml
+*.md
+# Correio eletrónico
+*.eml
+*.msg
+*.pst
+*.ost
+*.mbox
+# Imagens e digitalizações
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.bmp
+# Arquivos compactados (podem conter documentos)
+*.zip
+*.7z
+*.rar
+
+# --- Bases de dados, índices, registos e cópias de segurança ---------------
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+*-wal
+*-shm
+*.log
+logs/
+backups/
+*.bak
+*.backup
+
+# --- Configuração local e dados da aplicação --------------------------------
+KnowledgeHub/
+knowledge_hub_data/
+definicoes.json
+autores.json
+taxonomia_personalizada.json
+.env
+.env.*
+
+# --- Temporários e dados de demonstração gerados ----------------------------
+tmp/
+temp/
+~$*
+*.tmp
+demo_output/
+EXEMPLO_Biblioteca/
+
+# --- Python, ferramentas e construção ---------------------------------------
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
 build/
 dist/
-*.egg-info/
-*.sqlite3
-*.sqlite3-wal
-*.sqlite3-shm
-/demo_output/
-/EXEMPLO_Biblioteca/
+*.spec.bak
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ============================================================================
+# Exceções autorizadas (código, configuração por defeito e documentação)
+# ============================================================================
+!/README.md
+!/CLAUDE.md
+!/docs/
+!/docs/*.md
+!/requirements.txt
+!/src/knowledge_hub/resources/*.json
+!/src/knowledge_hub/resources/*.yaml
+!/.github/
+!/.github/workflows/*.yml

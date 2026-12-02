@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 from ..config import Config
 from ..core.authors import AUTORIZADO, AuthorMatch, AuthorRegistry
-from ..core.classify import Classification, Classifier
+from ..core.classify import CONFIRMADA, REJEITADA, Classification, Classifier
 from ..core.entities import find_entities
 from ..core.models import BODY_KINDS, ExtractedDocument
 from ..core.taxonomy import Taxonomy
@@ -95,7 +95,7 @@ class Analyzer:
         s = config.settings
         tax_data = config.load_taxonomy()
         return cls(AuthorRegistry(config.load_authors(), s.generic_author_names, s.allow_middle_names),
-                   Taxonomy(tax_data), Classifier(tax_data.get("classification_terms")))
+                   Taxonomy(tax_data), Classifier(config.load_patterns()))
 
     def analyze(self, ex: ExtractedDocument, filename: str, family: str,
                 override: str | None = None) -> DocumentAnalysis:
@@ -199,7 +199,7 @@ class Analyzer:
 def apply_override(cls: Classification, override: str | None) -> None:
     if override == "confirmado":
         cls.is_institutional = True
-        cls.confidence = "confirmada manualmente"
+        cls.confidence = CONFIRMADA
     elif override == "rejeitado":
         cls.is_institutional = False
-        cls.confidence = "rejeitada manualmente"
+        cls.confidence = REJEITADA

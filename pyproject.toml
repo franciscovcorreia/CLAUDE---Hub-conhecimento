@@ -18,6 +18,7 @@ dependencies = [
   "snowballstemmer>=2.2",
   "striprtf>=0.0.26",
   "olefile>=0.46",
+  "PyYAML>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -32,7 +33,7 @@ knowledge-hub = "knowledge_hub.app:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-knowledge_hub = ["resources/*.json", "resources/*.svg"]
+knowledge_hub = ["resources/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

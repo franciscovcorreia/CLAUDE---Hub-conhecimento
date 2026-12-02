@@ -1,18 +1,22 @@
 """Deteção de documentos autónomos de contributos (GIM, GIN, DGII-GIN, CIG).
 
-A classificação combina evidências de várias zonas do documento, com pesos
-diferentes, em vez de procurar uma expressão literal:
+Os padrões vêm do ficheiro editável priority_document_patterns.yaml. A
+classificação combina evidências de várias zonas do documento, com pesos
+diferentes, e nunca se baseia apenas na presença isolada da sigla.
 
-  nome do ficheiro (4) > título e assunto (3) > metadados de autor/empresa (3)
-  > cabeçalhos e primeiras páginas (2) > conteúdo integral (1, limitado)
+Níveis de confiança:
+  forte           sigla de grupo numa zona forte (ficheiro, título, assunto,
+                  metadados, cabeçalho, primeiras páginas) e contexto de
+                  contributo também numa zona forte
+  provável        sigla numa zona forte e contexto de contributo só no corpo;
+                  sigla só no corpo com contexto forte; ou CIG (ambíguo) com
+                  contexto forte
+  possível        sigla numa zona forte em documento extenso sem contexto;
+                  contexto de contributo sem sigla; mensagens de correio
+  não confirmada  sigla encontrada sem qualquer contexto de contributo
 
-Os acrónimos de grupo (GIM, GIN, CIG) só são aceites em maiúsculas no corpo do
-texto, para evitar falsos positivos (por exemplo "gin" numa frase). No nome do
-ficheiro e no título não se distingue maiúsculas de minúsculas.
-
-GIM, GIN, DGII-GIN e CIG são classificados separadamente. O CIG é tratado como
-ambíguo: só conta como contributo institucional quando surge junto de
-expressões de contributo ou de consulta nas zonas fortes.
+Só «forte» e «provável» contam como contributo institucional (visível na
+pesquisa normal). Os restantes ficam disponíveis para validação manual.
 """
 from __future__ import annotations
 
@@ -21,25 +25,25 @@ from dataclasses import dataclass, field
 
 from .text import fold
 
-ZONE_WEIGHTS = {"ficheiro": 4, "titulo": 3, "assunto": 3, "metadados": 3,
-                "cabecalho": 2, "inicio": 2, "corpo": 1}
+FORTE = "forte"
+PROVAVEL = "provável"
+POSSIVEL = "possível"
+NAO_CONFIRMADA = "não confirmada"
+CONFIRMADA = "confirmada manualmente"
+REJEITADA = "rejeitada manualmente"
+CONFIDENCE_LABELS = {
+    FORTE: "Correspondência forte", PROVAVEL: "Correspondência provável", POSSIVEL: "Possível correspondência",
+    NAO_CONFIRMADA: "Correspondência não confirmada", CONFIRMADA: "Confirmada manualmente",
+    REJEITADA: "Rejeitada manualmente",
+}
+
+DEFAULT_ZONE_WEIGHTS = {"ficheiro": 4, "titulo": 3, "assunto": 3, "metadados": 3, "cabecalho": 2, "inicio": 2, "corpo": 1}
 STRONG_ZONES = {"ficheiro", "titulo", "assunto", "metadados", "cabecalho", "inicio"}
 ZONE_LABELS = {"ficheiro": "nome do ficheiro", "titulo": "título", "assunto": "assunto",
                "metadados": "metadados (autor/empresa)", "cabecalho": "cabeçalho/rodapé",
                "inicio": "primeiras páginas", "corpo": "conteúdo integral"}
 
-INSTITUTIONAL_GROUPS = ("GIM", "GIN", "DGII-GIN")
-ALL_GROUPS = ("GIM", "GIN", "DGII-GIN", "CIG")
-
-_B = r"(?<![A-Za-z0-9])"
-_E = r"(?![A-Za-z0-9])"
-GROUP_PATTERNS = {
-    "DGII-GIN": re.compile(_B + r"DGII\s*[-_/\s]?\s*GIN" + _E, re.I),
-    "GIM": re.compile(_B + r"GIM" + _E),
-    "GIN": re.compile(r"(?<!DGII[-_/ ])(?<!DGII)" + _B + r"GIN" + _E),
-    "CIG": re.compile(_B + r"CIG" + _E),
-}
-
+# Designações usadas quando o ficheiro de padrões não as define.
 DOC_KIND_LABELS = {
     "resposta_consulta": "Resposta a consulta",
     "position_paper": "Documento de posição",
@@ -51,18 +55,8 @@ DOC_KIND_LABELS = {
     "consulta_publica": "Relacionado com consulta pública",
 }
 
-# padrões aplicados sobre texto normalizado (minúsculas, sem acentos)
-CONTRIB_PATTERNS: list[tuple[str, re.Pattern, int]] = [
-    ("resposta_consulta", re.compile(r"\brespostas?\b(?:\s+\w+){0,4}\s+(?:a|ao|as|aos)?\s*(?:consultas?|questionarios?)\b"), 2),
-    ("resposta_consulta", re.compile(r"\bconsultation responses?\b|\bresponses? to (?:the )?(?:\w+ ){0,2}consultations?\b|\brepl(?:y|ies) to (?:the )?(?:\w+ ){0,2}consultations?\b"), 2),
-    ("position_paper", re.compile(r"\bposition papers?\b|\bdocumentos? de posicao\b|\bposicao (?:da|de|do) (?:anacom|gim|gin)\b"), 2),
-    ("comentarios_consolidados", re.compile(r"\bcomentarios consolidados\b|\bconsolidated comments\b"), 2),
-    ("contributo_tecnico", re.compile(r"\bcontributos? tecnicos?\b|\btechnical contributions?\b|\bnotas? tecnicas?\b|\btechnical notes?\b"), 2),
-    ("parecer", re.compile(r"\bparecer(?:es)?\b"), 2),
-    ("contributo", re.compile(r"\bcontribut(?:o|os|ion|ions)\b|\bcontribs?\b|\binput papers?\b|\bcontributos? (?:da|do|de) (?:equipa|anacom)\b"), 2),
-    ("observacoes", re.compile(r"\bobservacoes\b|\bcomentarios (?:da|de|do) (?:anacom|gim|gin|equipa)\b"), 1),
-    ("consulta_publica", re.compile(r"\bconsultas? publicas?\b|\bpublic consultations?\b|\bcall for (?:evidence|input|contributions)\b|\bconsultas? europeias?\b|\btargeted consultations?\b"), 1),
-]
+_B = r"(?<![A-Za-z0-9])"
+_E = r"(?![A-Za-z0-9])"
 
 
 @dataclass
@@ -70,7 +64,7 @@ class Classification:
     labels: list[str] = field(default_factory=list)
     doc_kind: str | None = None
     score: float = 0.0
-    confidence: str | None = None  # "alta", "média", "baixa"
+    confidence: str | None = None
     is_institutional: bool = False
     evidence: list[dict] = field(default_factory=list)
 
@@ -84,24 +78,58 @@ class Classification:
         return " · ".join(parts)
 
 
+@dataclass
+class _Group:
+    label: str
+    institutional: bool
+    ambiguous: bool
+    patterns: list[re.Pattern]
+
+
 def _filename_text(name: str) -> str:
     stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name or "")
     return re.sub(r"[_.+]+", " ", stem)
 
 
-class Classifier:
-    def __init__(self, extra_terms: list[dict] | None = None):
-        self.contrib = list(CONTRIB_PATTERNS)
-        for t in extra_terms or []:
-            term = fold(t.get("term", ""))
-            if term:
-                self.contrib.append((t.get("doc_kind", "contributo"),
-                                     re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)"), int(t.get("weight", 2))))
+def _phrase_regex(phrase: str) -> str:
+    words = [re.escape(w) for w in fold(phrase).split()]
+    return r"(?<!\w)" + r"[\s_\-./]+".join(words) + r"(?!\w)"
 
-    def classify(self, *, filename: str, title: str = "", subject: str = "",
-                 author: str = "", company: str = "", header_text: str = "",
-                 first_text: str = "", full_text: str = "", word_count: int = 0,
-                 family: str = "") -> Classification:
+
+class Classifier:
+    def __init__(self, patterns: dict | None = None, extra_terms: list[dict] | None = None):
+        if patterns is None:
+            from ..config import default_patterns
+            patterns = default_patterns()
+        self.weights = dict(DEFAULT_ZONE_WEIGHTS)
+        self.weights.update(patterns.get("pesos_zonas") or {})
+        lim = patterns.get("limiares") or {}
+        self.long_doc = int(lim.get("documento_extenso_palavras", 300))
+        self.strong_ctx = float(lim.get("contexto_forte", 2))
+        self.groups: list[_Group] = []
+        for g in patterns.get("grupos") or []:
+            pats = [re.compile(_B + p + _E) for p in g.get("expressoes") or []]
+            self.groups.append(_Group(str(g["rotulo"]), bool(g.get("institucional", True)),
+                                      bool(g.get("ambiguo", False)), pats))
+        self.contrib: list[tuple[str, re.Pattern, int]] = []
+        for t in patterns.get("tipos_documentais") or []:
+            kind = t["tipo"]
+            if t.get("designacao"):
+                DOC_KIND_LABELS.setdefault(kind, t["designacao"])
+            w = int(t.get("peso", 2))
+            for ph in t.get("frases") or []:
+                if fold(ph):
+                    self.contrib.append((kind, re.compile(_phrase_regex(ph)), w))
+            for rx in t.get("regex") or []:
+                self.contrib.append((kind, re.compile(rx), w))
+        for t in extra_terms or []:
+            if fold(t.get("term", "")):
+                self.contrib.append((t.get("doc_kind", "contributo"), re.compile(_phrase_regex(t["term"])),
+                                     int(t.get("weight", 2))))
+
+    def classify(self, *, filename: str, title: str = "", subject: str = "", author: str = "",
+                 company: str = "", header_text: str = "", first_text: str = "", full_text: str = "",
+                 word_count: int = 0, family: str = "") -> Classification:
         zones = {
             "ficheiro": _filename_text(filename),
             "titulo": title or "",
@@ -112,37 +140,40 @@ class Classifier:
             "corpo": full_text or "",
         }
         group_w: dict[str, float] = {}
-        group_strong: dict[str, int] = {}
+        group_strong: dict[str, float] = {}
         kind_w: dict[str, float] = {}
-        contrib_strong = 0
+        ctx_strong = 0.0
+        ctx_any = 0.0
         evidence: list[dict] = []
-
         for zone, text in zones.items():
             if not text:
                 continue
-            w = ZONE_WEIGHTS[zone]
-            case_insensitive = zone in ("ficheiro", "titulo", "assunto", "metadados")
-            probe = text.upper() if case_insensitive else text
-            for label, pat in GROUP_PATTERNS.items():
-                matches = list(pat.finditer(probe))
+            w = self.weights.get(zone, 1)
+            ci = zone in ("ficheiro", "titulo", "assunto", "metadados")
+            probe = text.upper() if ci else text
+            for g in self.groups:
+                matches = [m for p in g.patterns for m in p.finditer(probe)]
                 if not matches:
                     continue
                 n = min(len(matches), 3) if zone == "corpo" else 1
-                group_w[label] = group_w.get(label, 0) + w * n
+                group_w[g.label] = group_w.get(g.label, 0) + w * n
                 if zone in STRONG_ZONES:
-                    group_strong[label] = group_strong.get(label, 0) + w
+                    group_strong[g.label] = group_strong.get(g.label, 0) + w
                 m = matches[0]
-                evidence.append({"zona": ZONE_LABELS[zone], "tipo": "grupo", "valor": label,
+                evidence.append({"zona": ZONE_LABELS[zone], "tipo": "grupo", "valor": g.label,
                                  "excerto": _excerpt(text, m.start(), m.end())})
             ft = fold(text)
+            seen_kinds = set()
             for kind, pat, kw in self.contrib:
                 ms = list(pat.finditer(ft))
-                if not ms:
+                if not ms or kind in seen_kinds:
                     continue
+                seen_kinds.add(kind)
                 n = min(len(ms), 3) if zone == "corpo" else 1
                 kind_w[kind] = kind_w.get(kind, 0) + w * kw * n / 2
+                ctx_any += w * kw / 2
                 if zone in STRONG_ZONES:
-                    contrib_strong += w * kw / 2
+                    ctx_strong += w * kw / 2
                 evidence.append({"zona": ZONE_LABELS[zone], "tipo": "contributo",
                                  "valor": DOC_KIND_LABELS.get(kind, kind),
                                  "excerto": _excerpt(ft, ms[0].start(), ms[0].end())})
@@ -152,19 +183,30 @@ class Classifier:
             group_w.pop("GIN")
             group_strong.pop("GIN", None)
 
-        length_bonus = 2 if word_count >= 800 else 1 if word_count >= 300 else 0
         is_email = family == "email"
-        labels: list[str] = []
-        institutional = False
-        for g in INSTITUTIONAL_GROUPS:
-            if g in group_w:
-                labels.append(g)
-                if group_strong.get(g) and (contrib_strong >= 2 or word_count >= 300) and not is_email:
-                    institutional = True
-        if "CIG" in group_w:
-            labels.append("CIG")
-            if group_strong.get("CIG") and contrib_strong >= 2 and not is_email:
-                institutional = True
+        long_doc = word_count >= self.long_doc
+        strong_ctx = ctx_strong >= self.strong_ctx
+        labels = [g.label for g in self.groups if g.label in group_w]
+        level = None
+        for g in self.groups:
+            if g.label not in group_w or not g.institutional:
+                continue
+            in_strong = bool(group_strong.get(g.label))
+            if is_email:
+                cand = POSSIVEL if ctx_any else NAO_CONFIRMADA
+            elif g.ambiguous:
+                cand = PROVAVEL if (in_strong and strong_ctx) else (POSSIVEL if ctx_any else NAO_CONFIRMADA)
+            elif in_strong and strong_ctx:
+                cand = FORTE
+            elif (in_strong and ctx_any) or strong_ctx:
+                cand = PROVAVEL
+            elif (in_strong and long_doc) or ctx_any:
+                cand = POSSIVEL
+            else:
+                cand = NAO_CONFIRMADA
+            level = _best(level, cand)
+        if level is None and strong_ctx:
+            level = POSSIVEL  # contributo sem identificação de grupo
 
         doc_kind = None
         if kind_w:
@@ -172,18 +214,19 @@ class Classifier:
             doc_kind = ranked[0][0]
             if doc_kind == "consulta_publica" and len(ranked) > 1:
                 doc_kind = ranked[1][0]
+        score = sum(group_w.values()) + sum(kind_w.values()) + (2 if word_count >= 800 else 1 if long_doc else 0) \
+            - (3 if is_email else 0)
+        return Classification(labels=labels, doc_kind=doc_kind, score=round(score, 1), confidence=level,
+                              is_institutional=level in (FORTE, PROVAVEL), evidence=evidence[:20])
 
-        score = sum(group_w.values()) + sum(kind_w.values()) + length_bonus - (3 if is_email else 0)
-        strong_group = max(group_strong.values(), default=0)
-        if institutional:
-            confidence = "alta" if strong_group >= 4 and contrib_strong >= 2 else "média"
-        elif labels or (doc_kind and contrib_strong >= 2):
-            confidence = "baixa"
-        else:
-            confidence = None
-        return Classification(labels=labels, doc_kind=doc_kind, score=round(score, 1),
-                              confidence=confidence, is_institutional=institutional,
-                              evidence=evidence[:20])
+
+_ORDER = {NAO_CONFIRMADA: 0, POSSIVEL: 1, PROVAVEL: 2, FORTE: 3}
+
+
+def _best(a: str | None, b: str) -> str:
+    if a is None:
+        return b
+    return a if _ORDER[a] >= _ORDER[b] else b
 
 
 def _excerpt(text: str, start: int, end: int, radius: int = 60) -> str:

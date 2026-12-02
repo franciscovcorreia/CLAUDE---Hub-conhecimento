@@ -11,7 +11,7 @@ hidden = collect_submodules("knowledge_hub") + ["snowballstemmer", "striprtf.str
 a = Analysis(
     [os.path.join(SRC, "knowledge_hub", "__main__.py")],
     pathex=[SRC],
-    datas=[(os.path.join(SRC, "knowledge_hub", "resources", "*.json"), "knowledge_hub/resources")],
+    datas=[(os.path.join(SRC, "knowledge_hub", "resources", "*.yaml"), "knowledge_hub/resources")],
     hiddenimports=hidden,
     excludes=["tkinter", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtNetwork",
               "PySide6.Qt3DCore", "PySide6.QtMultimedia", "PySide6.QtQuick", "PySide6.QtQml", "matplotlib",

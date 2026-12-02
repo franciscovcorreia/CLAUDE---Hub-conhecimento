@@ -1,8 +1,16 @@
 """Configuração local da aplicação.
 
 Todos os ficheiros de configuração, a base de dados, os registos e as cópias de
-segurança ficam numa pasta local do utilizador. Nada é enviado para fora do
-computador.
+segurança ficam numa pasta local do utilizador (por defeito
+%LOCALAPPDATA%\\KnowledgeHub). Nada é enviado para fora do computador nem
+guardado no repositório de código.
+
+Ficheiros editáveis sem alterar o código (pasta config/ dos dados):
+  author_allowlist.yaml              autores autorizados
+  priority_document_patterns.yaml    padrões de documentos GIM/GIN/DGII-GIN/CIG
+  taxonomia.yaml                     temas, conceitos e sinónimos
+Na primeira utilização são copiados a partir das versões por defeito incluídas
+no programa (src/knowledge_hub/resources).
 """
 from __future__ import annotations
 
@@ -14,8 +22,14 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 APP_NAME = "Knowledge Hub"
 APP_ID = "KnowledgeHub"
+
+AUTHORS_FILE = "author_allowlist.yaml"
+PATTERNS_FILE = "priority_document_patterns.yaml"
+TAXONOMY_FILE = "taxonomia.yaml"
 
 DEFAULT_GENERIC_AUTHORS = [
     "utilizador", "user", "autor", "author", "unknown", "desconhecido",
@@ -65,26 +79,78 @@ class Settings:
         return cls(**{k: v for k, v in data.items() if k in known})
 
 
-def _resource_text(name: str) -> str:
+# --- recursos por defeito ----------------------------------------------------
+
+def resource_text(name: str) -> str:
     return resources.files("knowledge_hub.resources").joinpath(name).read_text("utf-8")
 
 
+def _yaml(text: str) -> Any:
+    return yaml.safe_load(text) or {}
+
+
+def authors_from_yaml(data: dict) -> list[dict]:
+    out = []
+    for a in data.get("autores", []) or []:
+        name = str(a.get("nome", "")).strip()
+        if not name:
+            continue
+        out.append({"id": str(a.get("id") or _slug(name)), "name": name, "kind": a.get("tipo", "pessoa") or "pessoa",
+                    "aliases": [str(x) for x in a.get("variantes") or []],
+                    "initials": [str(x) for x in a.get("iniciais") or []],
+                    "emails": [str(x) for x in a.get("emails") or []]})
+    return out
+
+
+def authors_to_yaml(authors: list[dict]) -> dict:
+    return {"autores": [{"id": a["id"], "nome": a["name"], "tipo": a.get("kind", "pessoa"),
+                         "variantes": list(a.get("aliases", [])), "iniciais": list(a.get("initials", [])),
+                         "emails": list(a.get("emails", []))} for a in authors]}
+
+
+def taxonomy_from_yaml(data: dict) -> dict:
+    themes = []
+    for t in data.get("temas", []) or []:
+        label = str(t.get("tema", "")).strip()
+        if not label:
+            continue
+        concepts = [[str(x) for x in c if str(x).strip()] for c in t.get("conceitos") or [] if c]
+        themes.append({"id": str(t.get("id") or _slug(label)), "label": label, "concepts": [c for c in concepts if c]})
+    return {"themes": themes}
+
+
+def taxonomy_to_yaml(tax: dict) -> dict:
+    return {"temas": [{"id": t["id"], "tema": t["label"], "conceitos": t.get("concepts", [])} for t in tax["themes"]]}
+
+
 def default_authors() -> list[dict]:
-    return json.loads(_resource_text("authors_default.json"))["authors"]
+    return authors_from_yaml(_yaml(resource_text(AUTHORS_FILE)))
 
 
 def base_taxonomy() -> dict:
-    return json.loads(_resource_text("taxonomy.json"))
+    return taxonomy_from_yaml(_yaml(resource_text(TAXONOMY_FILE)))
 
+
+def default_patterns() -> dict:
+    return _yaml(resource_text(PATTERNS_FILE))
+
+
+def _slug(s: str) -> str:
+    from .core.text import strip_accents
+    return "".join(c if c.isalnum() else "_" for c in strip_accents(s).lower()).strip("_") or "item"
+
+
+# --- configuração do utilizador ----------------------------------------------
 
 class Config:
     """Acesso aos ficheiros de configuração na pasta local da aplicação."""
 
     def __init__(self, home: str | Path | None = None):
         self.home = Path(home) if home else default_home()
-        for sub in ("", "logs", "backups", "tmp"):
+        for sub in ("", "logs", "backups", "tmp", "config"):
             (self.home / sub).mkdir(parents=True, exist_ok=True)
         self.settings = self.load_settings()
+        self._migrate_legacy()
 
     # caminhos -------------------------------------------------------------
     @property
@@ -96,12 +162,20 @@ class Config:
         return self.home / "definicoes.json"
 
     @property
-    def authors_path(self) -> Path:
-        return self.home / "autores.json"
+    def config_dir(self) -> Path:
+        return self.home / "config"
 
     @property
-    def taxonomy_custom_path(self) -> Path:
-        return self.home / "taxonomia_personalizada.json"
+    def authors_path(self) -> Path:
+        return self.config_dir / AUTHORS_FILE
+
+    @property
+    def patterns_path(self) -> Path:
+        return self.config_dir / PATTERNS_FILE
+
+    @property
+    def taxonomy_path(self) -> Path:
+        return self.config_dir / TAXONOMY_FILE
 
     @property
     def logs_dir(self) -> Path:
@@ -127,55 +201,95 @@ class Config:
     def save_settings(self, settings: Settings | None = None) -> None:
         if settings is not None:
             self.settings = settings
-        _atomic_write_json(self.settings_path, asdict(self.settings))
+        _atomic_write(self.settings_path, json.dumps(asdict(self.settings), ensure_ascii=False, indent=2))
 
-    # autores --------------------------------------------------------------
+    # ficheiros YAML editáveis ---------------------------------------------
+    def ensure_user_file(self, name: str) -> Path:
+        """Copia a versão por defeito para a pasta config/ se ainda não existir."""
+        p = self.config_dir / name
+        if not p.exists():
+            _atomic_write(p, resource_text(name))
+        return p
+
+    def _read_user_yaml(self, name: str) -> dict:
+        p = self.ensure_user_file(name)
+        try:
+            return _yaml(p.read_text("utf-8"))
+        except (OSError, yaml.YAMLError) as e:
+            raise ConfigError(f"O ficheiro {p} tem um erro de formato YAML: {e}") from e
+
+    def _write_user_yaml(self, name: str, data: dict) -> None:
+        header = "".join(line + "\n" for line in resource_text(name).splitlines() if line.startswith("#"))
+        _atomic_write(self.config_dir / name,
+                      header + yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=140))
+
     def load_authors(self) -> list[dict]:
-        if self.authors_path.exists():
-            try:
-                return json.loads(self.authors_path.read_text("utf-8"))["authors"]
-            except (OSError, ValueError, KeyError):
-                pass
-        return default_authors()
+        return authors_from_yaml(self._read_user_yaml(AUTHORS_FILE))
 
     def save_authors(self, authors: list[dict]) -> None:
-        _atomic_write_json(self.authors_path, {"authors": authors})
-
-    # taxonomia ------------------------------------------------------------
-    def load_custom_taxonomy(self) -> dict:
-        if self.taxonomy_custom_path.exists():
-            try:
-                return json.loads(self.taxonomy_custom_path.read_text("utf-8"))
-            except (OSError, ValueError):
-                pass
-        return {"themes": [], "add_terms": {}, "classification_terms": []}
-
-    def save_custom_taxonomy(self, data: dict) -> None:
-        _atomic_write_json(self.taxonomy_custom_path, data)
+        self._write_user_yaml(AUTHORS_FILE, authors_to_yaml(authors))
 
     def load_taxonomy(self) -> dict:
-        return merge_taxonomy(base_taxonomy(), self.load_custom_taxonomy())
+        return taxonomy_from_yaml(self._read_user_yaml(TAXONOMY_FILE))
+
+    def save_taxonomy(self, tax: dict) -> None:
+        self._write_user_yaml(TAXONOMY_FILE, taxonomy_to_yaml(tax))
+
+    def load_patterns(self) -> dict:
+        return self._read_user_yaml(PATTERNS_FILE)
+
+    def save_patterns(self, data: dict) -> None:
+        self._write_user_yaml(PATTERNS_FILE, data)
+
+    def add_classification_phrase(self, phrase: str, doc_kind: str) -> None:
+        """Acrescenta uma variante aprovada pelo utilizador aos padrões de documentos prioritários."""
+        data = self.load_patterns()
+        for t in data.get("tipos_documentais", []):
+            if t.get("tipo") == doc_kind:
+                t.setdefault("frases", [])
+                if phrase not in t["frases"]:
+                    t["frases"].append(phrase)
+                break
+        else:
+            data.setdefault("tipos_documentais", []).append(
+                {"tipo": doc_kind, "designacao": doc_kind, "peso": 2, "frases": [phrase], "regex": []})
+        self.save_patterns(data)
+
+    # migração da versão 0.1 (JSON) ------------------------------------------
+    def _migrate_legacy(self) -> None:
+        old_authors = self.home / "autores.json"
+        if old_authors.exists() and not self.authors_path.exists():
+            try:
+                self.save_authors(json.loads(old_authors.read_text("utf-8"))["authors"])
+                old_authors.rename(old_authors.with_suffix(".json.migrado"))
+            except (OSError, ValueError, KeyError):
+                pass
+        old_tax = self.home / "taxonomia_personalizada.json"
+        if old_tax.exists() and not self.taxonomy_path.exists():
+            try:
+                custom = json.loads(old_tax.read_text("utf-8"))
+                tax = base_taxonomy()
+                by_id = {t["id"]: t for t in tax["themes"]}
+                for t in custom.get("themes", []):
+                    if t.get("id") not in by_id:
+                        tax["themes"].append({"id": t["id"], "label": t["label"], "concepts": t.get("concepts", [])})
+                for tid, concepts in custom.get("add_terms", {}).items():
+                    if tid in by_id:
+                        by_id[tid]["concepts"].extend(concepts)
+                self.save_taxonomy(tax)
+                for ct in custom.get("classification_terms", []):
+                    self.add_classification_phrase(ct["term"], ct.get("doc_kind", "contributo"))
+                old_tax.rename(old_tax.with_suffix(".json.migrado"))
+            except (OSError, ValueError, KeyError):
+                pass
 
 
-def merge_taxonomy(base: dict, custom: dict) -> dict:
-    themes = [dict(t, concepts=[list(c) for c in t.get("concepts", [])]) for t in base.get("themes", [])]
-    by_id = {t["id"]: t for t in themes}
-    for t in custom.get("themes", []):
-        if t.get("id") in by_id:
-            continue
-        nt = dict(t, concepts=[list(c) for c in t.get("concepts", [])])
-        themes.append(nt)
-        by_id[nt["id"]] = nt
-    for theme_id, concepts in custom.get("add_terms", {}).items():
-        if theme_id in by_id:
-            by_id[theme_id]["concepts"].extend([list(c) for c in concepts])
-    return {
-        "themes": themes,
-        "classification_terms": list(base.get("classification_terms", [])) + list(custom.get("classification_terms", [])),
-    }
+class ConfigError(Exception):
+    pass
 
 
-def _atomic_write_json(path: Path, data: Any) -> None:
+def _atomic_write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+    tmp.write_text(text, "utf-8")
     os.replace(tmp, path)

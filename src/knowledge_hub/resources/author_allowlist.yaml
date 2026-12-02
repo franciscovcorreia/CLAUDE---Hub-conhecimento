@@ -1,0 +1,73 @@
+# Lista de autores autorizados do Knowledge Hub.
+#
+# Só os contributos individuais destes autores aparecem na pesquisa normal.
+# Pode ser editada aqui ou na aplicação (Autores autorizados); não exige alterar o código.
+#
+#   nome:      nome de referência (comparado sem acentos, maiúsculas nem pontuação)
+#   tipo:      pessoa | grupo
+#   variantes: outras formas do nome usadas nos campos de autor (ex.: "F. Correia")
+#   iniciais:  só são reconhecidas quando o campo de autor contém EXATAMENTE estas iniciais
+#   emails:    endereços usados como remetente
+#
+# Não acrescentar iniciais ou variantes sem correspondência fiável.
+autores:
+- id: paulo_golar
+  nome: Paulo Golar
+  tipo: pessoa
+  variantes: []
+  iniciais: [PG]
+  emails: []
+- id: joao_duque
+  nome: João Duque
+  tipo: pessoa
+  variantes: []
+  iniciais: [JD]
+  emails: []
+- id: paulo_serra
+  nome: Paulo Serra
+  tipo: pessoa
+  variantes: []
+  iniciais: [PS]
+  emails: []
+- id: francisco_correia
+  nome: Francisco Correia
+  tipo: pessoa
+  variantes: []
+  iniciais: [FC]
+  emails: []
+- id: carlos_costa
+  nome: Carlos Costa
+  tipo: pessoa
+  variantes: []
+  iniciais: [CC]
+  emails: []
+- id: mario_florentino
+  nome: Mário Florentino
+  tipo: pessoa
+  variantes: []
+  iniciais: []
+  emails: []
+- id: laura_henriques
+  nome: Laura Henriques
+  tipo: pessoa
+  variantes: []
+  iniciais: []
+  emails: []
+- id: margarida_mendonca
+  nome: Margarida Mendonça
+  tipo: pessoa
+  variantes: []
+  iniciais: []
+  emails: []
+- id: luis_manica
+  nome: Luís Manica
+  tipo: pessoa
+  variantes: []
+  iniciais: [LM]
+  emails: []
+- id: dgii_gin
+  nome: DGII-GIN
+  tipo: grupo
+  variantes: [DGII GIN, DGII/GIN, DGII_GIN]
+  iniciais: []
+  emails: []

@@ -1,0 +1,92 @@
+# Padrões de identificação de documentos prioritários (contributos GIM, GIN, DGII-GIN e CIG).
+#
+# Editável sem alterar o código: a cópia em uso está na pasta de dados da aplicação
+# (%LOCALAPPDATA%\KnowledgeHub\config\priority_document_patterns.yaml). Depois de editar,
+# use «Recarregar padrões» em Contributos institucionais e «Reindexar tudo».
+#
+# Princípio: um documento NUNCA é classificado só porque contém a sigla GIM, GIN ou CIG.
+# A sigla tem de surgir com contexto de contributo, resposta, parecer ou consulta.
+
+# Peso de cada zona do documento onde a evidência é encontrada.
+pesos_zonas:
+  ficheiro: 4      # nome do ficheiro (separadores _ - . normalizados)
+  titulo: 3        # título interno (metadados ou estilo Título)
+  assunto: 3       # assunto (metadados, assunto do e-mail)
+  metadados: 3     # autor e empresa nos metadados
+  cabecalho: 2     # cabeçalhos e rodapés
+  inicio: 2        # primeiras páginas (cerca de 8000 caracteres)
+  corpo: 1         # texto integral (no máximo 3 ocorrências contam)
+
+limiares:
+  documento_extenso_palavras: 300   # extensão mínima para documento autónomo extenso
+  contexto_forte: 2                 # pontuação mínima de contexto de contributo nas zonas fortes
+
+# Designações de grupo. São classificadas separadamente (GIM, GIN e CIG não são sinónimos).
+# As expressões são regulares; no corpo do texto só contam em MAIÚSCULAS.
+# "ambiguo: true" exige contexto de contributo nas zonas fortes para chegar a «provável».
+grupos:
+  - rotulo: DGII-GIN
+    institucional: true
+    ambiguo: false
+    expressoes: ['DGII\s*[-_/\s]?\s*GIN']
+  - rotulo: GIM
+    institucional: true
+    ambiguo: false
+    expressoes: ['GIM']
+  - rotulo: GIN
+    institucional: true
+    ambiguo: false
+    expressoes: ['GIN']
+  - rotulo: CIG
+    institucional: true
+    ambiguo: true
+    expressoes: ['CIG']
+
+# Expressões de contexto de contributo. Aplicadas a texto sem acentos e em minúsculas.
+#   frases: texto simples (os espaços aceitam qualquer separador)
+#   regex:  expressões regulares (para plurais e variações)
+#   peso:   1 = contexto fraco, 2 = contexto normal
+tipos_documentais:
+  - tipo: resposta_consulta
+    designacao: Resposta a consulta
+    peso: 2
+    frases: [consultation response, consultation responses, resposta a consulta publica]
+    regex:
+      - '\brespostas?\b(?:\s+\w+){0,4}\s+(?:a|ao|as|aos)?\s*(?:consultas?|questionarios?)\b'
+      - '\bresponses? to (?:the )?(?:\w+ ){0,2}consultations?\b'
+      - '\brepl(?:y|ies) to (?:the )?(?:\w+ ){0,2}consultations?\b'
+  - tipo: position_paper
+    designacao: Documento de posição
+    peso: 2
+    frases: [position paper, position papers]
+    regex: ['\bdocumentos? de posicao\b', '\bposicao (?:da|de|do) (?:anacom|gim|gin)\b']
+  - tipo: comentarios_consolidados
+    designacao: Comentários consolidados
+    peso: 2
+    frases: [comentarios consolidados, consolidated comments]
+    regex: []
+  - tipo: contributo_tecnico
+    designacao: Contributo técnico
+    peso: 2
+    frases: [technical contribution, technical contributions, nota tecnica, notas tecnicas, technical note]
+    regex: ['\bcontributos? tecnicos?\b']
+  - tipo: parecer
+    designacao: Parecer
+    peso: 2
+    frases: []
+    regex: ['\bparecer(?:es)?\b']
+  - tipo: contributo
+    designacao: Contributo
+    peso: 2
+    frases: [input paper, contributos para cig, contributos para a cig]
+    regex: ['\bcontribut(?:o|os|ion|ions)\b', '\bcontribs?\b']
+  - tipo: observacoes
+    designacao: Observações
+    peso: 1
+    frases: [observacoes]
+    regex: ['\bcomentarios (?:da|de|do) (?:anacom|gim|gin|equipa)\b']
+  - tipo: consulta_publica
+    designacao: Relacionado com consulta pública
+    peso: 1
+    frases: [call for evidence, call for input, call for contributions, targeted consultation]
+    regex: ['\bconsultas? publicas?\b', '\bpublic consultations?\b', '\bconsultas? europeias?\b']

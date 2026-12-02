@@ -73,3 +73,25 @@ def test_lista_editavel():
     assert r.match("Alguém <pn@exemplo.invalid>").author_id == "nova"
     r2 = AuthorRegistry([a for a in default_authors() if a["id"] != "carlos_costa"], DEFAULT_GENERIC_AUTHORS)
     assert r2.match("Carlos Costa").status == NAO_AUTORIZADO
+
+
+def test_lista_em_yaml_editavel_sem_alterar_codigo(tmp_path):
+    from knowledge_hub.config import Config
+    cfg = Config(tmp_path)
+    assert cfg.authors_path.name == "author_allowlist.yaml"
+    authors = cfg.load_authors()
+    assert {a["name"] for a in authors} >= {"Paulo Golar", "DGII-GIN", "Margarida Mendonça"}
+    text = cfg.authors_path.read_text("utf-8").replace("variantes: []\n  iniciais: [PG]",
+                                                        "variantes: [P. Golar]\n  iniciais: [PG]", 1)
+    cfg.authors_path.write_text(text, "utf-8")
+    r = AuthorRegistry(cfg.load_authors(), DEFAULT_GENERIC_AUTHORS)
+    assert r.match("P. Golar").author_id == "paulo_golar"
+
+
+def test_migracao_da_lista_json_antiga(tmp_path):
+    import json
+    from knowledge_hub.config import Config
+    (tmp_path / "autores.json").write_text(json.dumps({"authors": [
+        {"id": "x", "name": "Pessoa X", "kind": "pessoa", "aliases": [], "initials": [], "emails": []}]}), "utf-8")
+    cfg = Config(tmp_path)
+    assert [a["name"] for a in cfg.load_authors()] == ["Pessoa X"]
