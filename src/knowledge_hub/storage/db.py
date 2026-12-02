@@ -7,7 +7,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -225,7 +225,35 @@ MIGRATIONS = {
     # versão 3: explicação da classificação, categorias documentais e tipo de autor (pessoa/grupo)
     3: [("documents", "class_explanation", "TEXT"), ("documents", "class_categories", "TEXT"),
         ("segments", "author_kind", "TEXT")],
+    # versão 4: proveniência do documento (individual, coletivo, institucional GIN/DGII-GIN, …)
+    4: [("documents", "provenance", "TEXT")],
 }
+
+# Designações e categorias retiradas na versão 0.4.0 (GIM e CIG nunca foram designações da equipa; as consultas
+# públicas deixaram de ser categoria privilegiada).
+RETIRED_LABELS = ("GIM", "CIG", "tipo:resposta_consulta", "tipo:consulta_publica", "cat:GIM", "cat:CIG",
+                  "cat:Consulta pública")
+
+
+def migrate_nomenclature(conn: sqlite3.Connection) -> int:
+    """Remove classificações com designações retiradas de índices criados por versões anteriores.
+
+    Não altera documentos nem citações. Um documento que só era institucional por causa de GIM ou CIG deixa de
+    o ser (salvo confirmação manual); a nova classificação completa é aplicada na reindexação.
+    """
+    ph = ",".join("?" * len(RETIRED_LABELS))
+    cur = conn.execute(f"DELETE FROM document_labels WHERE label IN ({ph})", RETIRED_LABELS)
+    conn.execute(
+        "UPDATE documents SET is_institutional=0, class_confidence='não confirmada' WHERE is_institutional=1 "
+        "AND COALESCE(class_override,'') != 'confirmado' AND id NOT IN (SELECT document_id FROM document_labels "
+        "WHERE label IN ('GIN','DGII-GIN'))")
+    conn.execute("DELETE FROM document_labels WHERE label='institucional' AND document_id IN "
+                 "(SELECT id FROM documents WHERE is_institutional=0)")
+    for r in conn.execute("SELECT id, labels FROM documents WHERE labels LIKE '%GIM%' OR labels LIKE '%CIG%'").fetchall():
+        import json as _json
+        labels = [x for x in _json.loads(r[1] or "[]") if x not in ("GIM", "CIG")]
+        conn.execute("UPDATE documents SET labels=? WHERE id=?", (_json.dumps(labels), r[0]))
+    return cur.rowcount
 
 
 def migrate(conn: sqlite3.Connection) -> None:
@@ -236,6 +264,9 @@ def migrate(conn: sqlite3.Connection) -> None:
             if col not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ctype}")
     conn.execute("CREATE INDEX IF NOT EXISTS ix_documents_thread ON documents(thread_key)")
+    old = conn.execute("SELECT value FROM meta WHERE key='schema_version'").fetchone()
+    if old and int(old[0]) < 4:
+        migrate_nomenclature(conn)
     conn.execute("""CREATE TABLE IF NOT EXISTS search_audit (
         id INTEGER PRIMARY KEY, created_at TEXT, query TEXT, filters TEXT, strategy TEXT,
         direct_count INTEGER, expanded_count INTEGER)""")

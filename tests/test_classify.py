@@ -6,13 +6,14 @@ LONG = "Texto de desenvolvimento sobre espectro e redes. " * 80
 
 
 @pytest.mark.parametrize("filename,label", [
-    ("Contributos GIM - 5G.docx", "GIM"),
-    ("Contributo_GIM_Satelites.docx", "GIM"),
+    ("Contributos GIN - 5G.docx", "GIN"),
+    ("Contributo_GIN_Satelites.docx", "GIN"),
     ("Contributos_GIN.pdf", "GIN"),
-    ("contributo-gin consulta.docx", "GIN"),
-    ("GIM Contributions on AI.pptx", "GIM"),
-    ("GIM_Contribution_v2.docx", "GIM"),
-    ("2026_DGII-GIN_resposta_consulta.docx", "DGII-GIN"),
+    ("contributo-gin.docx", "GIN"),
+    ("GIN Contributions on AI.pptx", "GIN"),
+    ("GIN_Contribution_v2.docx", "GIN"),
+    ("2026_DGII-GIN_contributo.docx", "DGII-GIN"),
+    ("DGII_GIN parecer.docx", "DGII-GIN"),
 ])
 def test_variantes_no_nome_do_ficheiro(filename, label):
     c = Classifier().classify(filename=filename, full_text=LONG, word_count=800)
@@ -22,14 +23,30 @@ def test_variantes_no_nome_do_ficheiro(filename, label):
 
 def test_identificacao_por_titulo_e_cabecalho_sem_nome_de_ficheiro():
     c = Classifier().classify(filename="documento_final.docx", header_text="DGII-GIN | Documento de trabalho",
-                              title="Resposta à consulta pública sobre 6G", full_text=LONG, word_count=800)
+                              title="Parecer sobre 6G", full_text=LONG, word_count=800)
     assert c.is_institutional and "DGII-GIN" in c.labels
-    assert c.doc_kind == "resposta_consulta"
+    assert c.doc_kind == "parecer"
 
 
-def test_gim_gin_cig_classificados_separadamente():
-    c = Classifier().classify(filename="Contributos GIM e GIN.docx", full_text=LONG, word_count=800)
-    assert c.labels == ["GIM", "GIN"]
+@pytest.mark.parametrize("filename", ["Contributos GIM.docx", "Contributo CIG drones.docx",
+                                      "GIM Contributions on AI.pptx", "Parecer_CIG.docx"])
+def test_gim_e_cig_nao_sao_designacoes_reconhecidas(filename):
+    """GIM e CIG nunca foram designações da equipa (correção 0.4.0): não geram rótulo nem classificação."""
+    c = Classifier().classify(filename=filename, full_text=LONG, word_count=800)
+    assert not ({"GIM", "CIG"} & set(c.labels))
+    assert not c.is_institutional
+
+
+def test_padroes_por_defeito_so_tem_gin_e_dgii_gin():
+    from knowledge_hub.config import Config
+    import tempfile
+    data = Config(tempfile.mkdtemp()).load_patterns()
+    assert sorted(g["rotulo"] for g in data["grupos"]) == ["DGII-GIN", "GIN"]
+    assert "gim" not in str(data).lower() and "cig" not in str(data).lower()
+    # as consultas públicas não são tipo, categoria nem critério privilegiado (podem surgir como mais um
+    # destinatário possível de uma resposta, ao lado de questionários, inquéritos e pedidos)
+    nomes = [t["tipo"] + " " + t["designacao"] for t in data["tipos_documentais"]]
+    assert not any("consulta" in n.lower() for n in nomes)
 
 
 def test_dgii_gin_nao_duplica_gin():
@@ -37,14 +54,14 @@ def test_dgii_gin_nao_duplica_gin():
     assert "DGII-GIN" in c.labels and "GIN" not in c.labels
 
 
-def test_cig_ambiguo_sem_contexto_de_contributo():
-    c = Classifier().classify(filename="Nota reuniao CIG.txt", full_text="A CIG apresentou o plano anual.", word_count=6)
-    assert "CIG" in c.labels and not c.is_institutional and c.confidence == "não confirmada"
+def test_mencao_ao_grupo_sem_contexto_de_contributo():
+    c = Classifier().classify(filename="Nota reuniao.txt", full_text="O GIN apresentou o plano anual.", word_count=6)
+    assert not c.is_institutional and c.confidence in ("não confirmada", "possível")
 
 
-def test_cig_com_contributo_e_consulta():
-    c = Classifier().classify(filename="Contributo CIG consulta publica drones.docx", full_text=LONG, word_count=800)
-    assert c.is_institutional and "CIG" in c.labels
+def test_dgii_gin_com_contributo():
+    c = Classifier().classify(filename="Contributo DGII-GIN drones.docx", full_text=LONG, word_count=800)
+    assert c.is_institutional and "DGII-GIN" in c.labels
 
 
 def test_acronimo_em_minusculas_no_corpo_nao_conta():
@@ -53,18 +70,16 @@ def test_acronimo_em_minusculas_no_corpo_nao_conta():
 
 
 def test_documento_de_contributo_sem_grupo_e_candidato():
-    c = Classifier().classify(filename="Resposta a consulta publica BEREC.docx",
-                              title="Resposta da ANACOM à consulta pública", full_text=LONG, word_count=800)
-    assert not c.is_institutional and c.doc_kind == "resposta_consulta" and c.confidence == "possível"
+    c = Classifier().classify(filename="Observacoes BEREC.docx",
+                              title="Observações da ANACOM ao relatório", full_text=LONG, word_count=800)
+    assert not c.is_institutional and c.doc_kind == "observacoes" and c.confidence == "possível"
 
 
 @pytest.mark.parametrize("title,kind", [
     ("Position paper on 6G spectrum", "position_paper"),
     ("Documento de posição sobre cabos submarinos", "position_paper"),
-    ("Parecer GIM sobre drones", "parecer"),
-    ("Comentários consolidados ao projeto", "comentarios_consolidados"),
+    ("Parecer GIN sobre drones", "parecer"),
     ("Technical contribution to RSPG", "contributo_tecnico"),
-    ("Consultation response – Digital Networks Act", "resposta_consulta"),
 ])
 def test_tipos_documentais(title, kind):
     c = Classifier().classify(filename="x.docx", title=title, word_count=100)
@@ -78,7 +93,7 @@ def test_email_nao_e_documento_autonomo():
 
 
 def test_evidencia_registada():
-    c = Classifier().classify(filename="Contributos_GIM.docx", title="Contributos GIM", word_count=900)
+    c = Classifier().classify(filename="Contributos_GIN.docx", title="Contributos GIN", word_count=900)
     zonas = {e["zona"] for e in c.evidence}
     assert "nome do ficheiro" in zonas and "título" in zonas
 
@@ -91,18 +106,17 @@ def test_termos_adicionais_configuraveis():
 
 def test_sigla_isolada_nao_classifica():
     # sigla no nome de um documento extenso, sem qualquer contexto de contributo
-    c = Classifier().classify(filename="GIM 2025.docx", full_text=LONG, word_count=800)
-    assert "GIM" in c.labels and not c.is_institutional and c.confidence == "possível"
-    c = Classifier().classify(filename="ata.docx", full_text="Presentes: GIM e CIG.", word_count=5)
+    c = Classifier().classify(filename="GIN 2025.docx", full_text=LONG, word_count=800)
+    assert "GIN" in c.labels and not c.is_institutional and c.confidence == "possível"
+    c = Classifier().classify(filename="ata.docx", full_text="Presentes: GIN e DGII-GIN.", word_count=5)
     assert not c.is_institutional and c.confidence == "não confirmada"
 
 
 @pytest.mark.parametrize("kw,level", [
-    ({"filename": "Contributos GIM.docx"}, "forte"),
-    ({"filename": "GIM.docx", "full_text": "Segue o contributo da equipa. " * 30, "word_count": 150}, "provável"),
-    ({"filename": "x.docx", "title": "Resposta à consulta pública", "full_text": "Posição GIN. " * 5,
+    ({"filename": "Contributos GIN.docx"}, "forte"),
+    ({"filename": "GIN.docx", "full_text": "Segue o contributo da equipa. " * 30, "word_count": 150}, "provável"),
+    ({"filename": "x.docx", "title": "Parecer", "full_text": "Posição GIN. " * 5,
       "word_count": 30}, "provável"),
-    ({"filename": "Contributo CIG consulta.docx"}, "provável"),
     ({"filename": "Contributos GIN.eml", "family": "email"}, "possível"),
 ])
 def test_quatro_niveis_de_confianca(kw, level):

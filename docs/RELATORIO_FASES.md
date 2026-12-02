@@ -11,7 +11,7 @@ sem erros (verificado com uma base criada pelo código 0.2.0).
 | Expansão | Só equivalências | Proximidade e relação conceptual, tipadas, controladas e auditadas |
 | Informação distribuída | Exigia todos os termos no mesmo excerto | Pesquisa ao nível do documento |
 | Relevância | Reforço institucional +25 % e de autor +30 % | Textual primeiro; institucional/autor +3 %; sinais de frase, secção e tema |
-| GIM/GIN/CIG | Siglas e expressões | + sinais estruturais, penalizações, categorias e explicação |
+| GIN/DGII-GIN | Siglas e expressões | + sinais estruturais, penalizações, categorias e explicação |
 | Autoria | DGII-GIN tratado como autor individual | DGII-GIN como identificação de grupo (institucional) |
 | Relações | Só conversas de correio | Duplicados, versões, referências, relacionados, terminologia |
 | Documentos novos | Contributos relacionados | + documentos, comentários, comparação, possíveis divergências, indexação só com autorização |
@@ -49,7 +49,7 @@ implementadas as diferenças encontradas:
 | `priority_document_patterns.yaml` editável | Classificador guiado pelo ficheiro; variantes aprovadas acrescentadas ao ficheiro | test_classify.py |
 | Quatro níveis de confiança; sigla isolada não classifica | forte, provável, possível, não confirmada | test_classify.py |
 | Dashboard (Página 1) | Estado geral, 7 indicadores, gráficos de temas e de evolução anual | test_ui.py |
-| Pesquisa (Página 2) | Filtro por documento, filtro GIM/GIN/CIG, ordenação por relevância ou data | test_search.py, test_ui.py |
+| Pesquisa (Página 2) | Filtro por documento, filtro GIN/DGII-GIN, ordenação por relevância ou data | test_search.py, test_ui.py |
 | Detalhe do contributo (Página 3) | Painel e janela própria; mensagens da mesma conversa | test_ui.py |
 | Biblioteca (Página 4) | Subpastas, formatos encontrados e documentos prioritários por pasta | test_library_scanner.py |
 | Gestão temática (Página 6) | Criar, editar e remover temas, conceitos e sinónimos (`taxonomia.yaml`) | manual (capturas) |
@@ -131,7 +131,7 @@ em e-mails tratados como contributos; «Unknown Author» não reconhecido como a
 
 Concluída e testada: normalização de acentos, maiúsculas e espaços, «Apelido, Nome», iniciais só exatas e
 configuradas, nomes genéricos como desconhecidos, lista editável com reaplicação imediata ao índice;
-classificação GIM, GIN, DGII-GIN e CIG separada da autoria, com evidência por zona, candidatos a rever e
+classificação GIN e DGII-GIN separada da autoria, com evidência por zona, candidatos a rever e
 decisões manuais.
 
 ## Fase G: base de dados e indexação
@@ -160,7 +160,7 @@ SKIPPED tests/test_library_scanner.py: junções (junctions) só existem no Wind
 | Ficheiro | Testes | Âmbito |
 |---|---|---|
 | test_authors.py | 9 | Normalização de nomes, variantes, iniciais, nomes genéricos, não autorizados, lista editável |
-| test_classify.py | 23 | Variantes GIM/GIN/DGII-GIN/CIG, zonas, ambiguidade do CIG, tipos documentais, e-mails |
+| test_classify.py | 23 | Variantes GIN/DGII-GIN, zonas, tipos documentais, e-mails |
 | test_extractors.py | 16 | Comentários e respostas Word, controlo de alterações, PDF, Excel, PowerPoint, EML, MSG, formatos antigos, proteção XXE |
 | test_library_scanner.py | 15 | Várias pastas, adição e remoção, recursividade, sobreposição, exclusões, ligações, permissões, caminhos |
 | test_indexing.py | 13 | Deduplicação, incremental, remoção, retoma, erros, limites, integridade, cópias, anexos, autores, decisões manuais |
@@ -189,7 +189,7 @@ agrupada).
 ## Próximos passos recomendados
 
 1. Validar num posto Windows da ANACOM com uma amostra de documentos reais, sem os partilhar com serviços
-   externos: verificar comentários, alterações, datas e classificação GIM/GIN/CIG.
+   externos: verificar comentários, alterações, datas e classificação GIN/DGII-GIN.
 2. Aprovar variantes de designação e termos sugeridos, e afinar a lista de nomes genéricos e de autores.
 3. Testar a conversão de .doc/.ppt com o Microsoft Office (COM) e o OCR com o Tesseract.
 4. Decidir sobre PST/OST (libpff ou exportação para .msg).

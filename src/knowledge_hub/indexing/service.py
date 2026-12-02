@@ -339,8 +339,9 @@ def insert_document(conn, analyzer: Analyzer, ex: ExtractedDocument, filename: s
          json.dumps(c.evidence, ensure_ascii=False), 1 if c.is_institutional else 0, override, now_iso(),
          ANALYSIS_VERSION))
     doc_id = cur.lastrowid
-    conn.execute("UPDATE documents SET class_explanation=?, class_categories=? WHERE id=?",
-                 (c.explanation, json.dumps(c.categories, ensure_ascii=False), doc_id))
+    conn.execute("UPDATE documents SET class_explanation=?, class_categories=?, provenance=? WHERE id=?",
+                 (c.explanation, json.dumps(c.categories, ensure_ascii=False), a.provenance, doc_id))
+    conn.execute("INSERT OR IGNORE INTO document_labels(document_id, label) VALUES (?,?)", (doc_id, "prov:" + a.provenance))
     for cat in c.categories:
         conn.execute("INSERT OR IGNORE INTO document_labels(document_id, label) VALUES (?,?)", (doc_id, "cat:" + cat))
     if ex.extra.get("conversa") or ex.extra.get("message_id"):

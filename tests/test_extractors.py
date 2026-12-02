@@ -64,12 +64,12 @@ def test_word_metadados_secoes_tabelas_cabecalho_notas(demo_root):
 
 
 def test_word_sem_paginacao_nao_indica_paginas(demo_root):
-    d = ex(demo_root, "Pasta_C_Consultas_Publicas/CIG/EXEMPLO_Contributo_CIG_Consulta_Publica_Drones.docx")
+    d = ex(demo_root, "Pasta_C_Arquivo_Historico/Drones/EXEMPLO_Contributo_DGII-GIN_Drones.docx")
     assert all(s.page is None for s in d.segments)
 
 
 def test_pdf_paginas_secoes_anotacoes(demo_root):
-    d = ex(demo_root, "Pasta_A_Inovacao/5G/EXEMPLO_Resposta_Consulta_5G_Standalone_GIM.pdf")
+    d = ex(demo_root, "Pasta_A_Inovacao/5G/EXEMPLO_Contributo_5G_Standalone_GIN.pdf")
     assert d.author == "Paulo Golar" and d.page_count == 3
     assert d.created == "2026-01-15T10:00:00Z"
     p3 = [s for s in d.segments if s.page == 3 and s.kind == "corpo"]
@@ -81,7 +81,7 @@ def test_pdf_paginas_secoes_anotacoes(demo_root):
 
 
 def test_pdf_digitalizado_sem_ocr_fica_parcial(demo_root):
-    d = extract_file(str(demo_root / "Pasta_C_Consultas_Publicas/Digitalizados/EXEMPLO_Digitalizado_Sem_Texto.pdf"),
+    d = extract_file(str(demo_root / "Pasta_C_Arquivo_Historico/Digitalizados/EXEMPLO_Digitalizado_Sem_Texto.pdf"),
                      ".pdf", ExtractContext(ocr_enabled=False))
     assert d.partial and any("OCR" in n for n in d.notes)
 
@@ -99,7 +99,7 @@ def test_excel_celulas_notas_e_comentarios_modernos(demo_root):
 
 
 def test_powerpoint_texto_notas_comentarios(demo_root):
-    d = ex(demo_root, "Pasta_A_Inovacao/IA/Sandboxes/EXEMPLO_GIM_Contributions_AI_Act_Sandboxes.pptx")
+    d = ex(demo_root, "Pasta_A_Inovacao/IA/Sandboxes/EXEMPLO_GIN_Contributions_AI_Act_Sandboxes.pptx")
     assert d.author == "Carlos Costa"
     assert any(s.slide == 1 and "sandboxes" in s.text for s in by_kind(d, "diapositivo"))
     assert by_kind(d, "notas_orador")[0].slide == 1
@@ -132,19 +132,19 @@ def test_msg_outlook(demo_root):
 
 
 def test_txt_csv_html_rtf(demo_root):
-    rtf = ex(demo_root, "Pasta_C_Consultas_Publicas/Diversos/EXEMPLO_Notas_Metaverso.rtf")
+    rtf = ex(demo_root, "Pasta_C_Arquivo_Historico/Diversos/EXEMPLO_Notas_Metaverso.rtf")
     assert rtf.author == "Paulo Golar" and "metaverso" in rtf.body_text()
-    html = ex(demo_root, "Pasta_C_Consultas_Publicas/Diversos/EXEMPLO_Pagina_ZLT.html")
+    html = ex(demo_root, "Pasta_C_Arquivo_Historico/Diversos/EXEMPLO_Pagina_ZLT.html")
     assert html.author == "Luís Manica" and "var x" not in html.body_text()
-    csv = ex(demo_root, "Pasta_C_Consultas_Publicas/Diversos/EXEMPLO_Lista_Temas.csv")
+    csv = ex(demo_root, "Pasta_C_Arquivo_Historico/Diversos/EXEMPLO_Lista_Temas.csv")
     assert any("Cabos submarinos" in s.text for s in csv.segments)
-    txt = ex(demo_root, "Pasta_C_Consultas_Publicas/Quantica/EXEMPLO_Nota_Computacao_Quantica_sem_autor.txt")
+    txt = ex(demo_root, "Pasta_C_Arquivo_Historico/Quantica/EXEMPLO_Nota_Computacao_Quantica_sem_autor.txt")
     assert txt.author == "" and "computação quântica" in txt.body_text()
 
 
 def test_ficheiro_danificado_da_erro_claro(demo_root):
     with pytest.raises(ExtractionError):
-        ex(demo_root, "Pasta_C_Consultas_Publicas/Danificado/EXEMPLO_Ficheiro_Danificado.docx")
+        ex(demo_root, "Pasta_C_Arquivo_Historico/Danificado/EXEMPLO_Ficheiro_Danificado.docx")
 
 
 def test_docx_xxe_nao_resolve_entidades(tmp_path):
@@ -167,15 +167,15 @@ def test_docx_xxe_nao_resolve_entidades(tmp_path):
 
 @pytest.mark.skipif(not has_soffice(), reason="LibreOffice não instalado")
 def test_formatos_antigos_doc_xls_ppt_e_odt(demo_root):
-    doc = ex(demo_root, "Pasta_C_Consultas_Publicas/Legado/EXEMPLO_Parecer_GIM_Veiculos_Conectados.doc")
+    doc = ex(demo_root, "Pasta_C_Arquivo_Historico/Legado/EXEMPLO_Parecer_GIN_Veiculos_Conectados.doc")
     assert doc.author == "Paulo Serra"
     assert by_kind(doc, "comentario")[0].author == "Carlos Costa"
     assert by_kind(doc, "insercao")[0].author == "Paulo Serra"
-    xls = ex(demo_root, "Pasta_C_Consultas_Publicas/Legado/EXEMPLO_Folha_Legado.xls")
+    xls = ex(demo_root, "Pasta_C_Arquivo_Historico/Legado/EXEMPLO_Folha_Legado.xls")
     assert any(s.cell == "B2" for s in by_kind(xls, "celula")) and by_kind(xls, "nota_celula")
-    ppt = ex(demo_root, "Pasta_C_Consultas_Publicas/Legado/EXEMPLO_Apresentacao_Legado.ppt")
+    ppt = ex(demo_root, "Pasta_C_Arquivo_Historico/Legado/EXEMPLO_Apresentacao_Legado.ppt")
     assert by_kind(ppt, "diapositivo")
-    odt = ex(demo_root, "Pasta_C_Consultas_Publicas/Legado/EXEMPLO_Parecer_GIM_Veiculos_Conectados.odt")
+    odt = ex(demo_root, "Pasta_C_Arquivo_Historico/Legado/EXEMPLO_Parecer_GIN_Veiculos_Conectados.odt")
     assert by_kind(odt, "comentario")[0].author == "Carlos Costa"
     assert by_kind(odt, "insercao")[0].author == "Paulo Serra"
 
@@ -183,7 +183,7 @@ def test_formatos_antigos_doc_xls_ppt_e_odt(demo_root):
 @pytest.mark.skipif(not has_soffice(), reason="LibreOffice não instalado")
 def test_doc_sem_conversor_usa_leitura_binaria(demo_root):
     ctx = ExtractContext(legacy_conversion=False, use_office_com=False)
-    p = demo_root / "Pasta_C_Consultas_Publicas/Legado/EXEMPLO_Parecer_GIM_Veiculos_Conectados.doc"
+    p = demo_root / "Pasta_C_Arquivo_Historico/Legado/EXEMPLO_Parecer_GIN_Veiculos_Conectados.doc"
     d = extract_file(str(p), ".doc", ctx)
     assert d.partial and d.extractor == "word97-bin"
     assert "veículos conectados" in d.body_text()

@@ -59,7 +59,7 @@ class LibraryPage(Page):
         tl = QHBoxLayout(top)
         tl.setContentsMargins(0, 0, 0, 0)
         self.folders = make_table(["Pasta (caminho completo)", "Estado", "Subpastas", "Documentos", "Processados",
-                                   "Pendentes", "Erros", "Prioritários GIM/GIN/CIG", "Formatos encontrados",
+                                   "Pendentes", "Erros", "Contributos GIN", "Formatos encontrados",
                                    "Última atualização"], stretch=0)
         self.folders.itemSelectionChanged.connect(self.on_folder)
         tl.addWidget(self.folders, 3)

@@ -92,7 +92,7 @@ def sheet_to_html(sheet: ThemeSheet) -> str:
 <h2>Temas relacionados</h2><p>{e(', '.join(sheet.related_themes)) or '—'}</p>
 <h2>Evolução anual (excertos visíveis)</h2>{lst(f"{y}: {n}" for y, n in sheet.years)}
 <h2>Autores autorizados</h2>{lst(f"{e(a)}: {n}" for a, n in sheet.authors)}
-<h2>Documentos GIM/GIN/CIG</h2>{lst(f"{e(d.filename)} · {e(d.classification)} · {e(d.path)}" for d in sheet.institutional)}
+<h2>Contributos institucionais GIN</h2>{lst(f"{e(d.filename)} · {e(d.classification)} · {e(d.path)}" for d in sheet.institutional)}
 <h2>Documentos associados</h2>{lst(f"{e(d.filename)} ({d.count} excerto(s)) · {e(d.path)}" for d in sheet.documents[:40])}
 <h2>Referências cruzadas</h2>{lst(f"{e(r)}: {n}" for r, n in sheet.references)}
 <h2>Contributos históricos</h2>{lst(contrib)}

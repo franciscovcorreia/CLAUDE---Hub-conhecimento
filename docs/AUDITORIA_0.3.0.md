@@ -1,5 +1,9 @@
 # Auditoria técnica da versão 0.3.0
 
+> Nota (versão 0.4.0): as siglas GIM e CIG, introduzidas por engano nas versões anteriores, foram substituídas
+> neste relatório por GIN e DGII-GIN, as únicas designações institucionais confirmadas. Os resultados medidos não
+> foram alterados.
+
 ## Etapa 2: lote 1 de correções (decisões D1 a D5)
 
 Estado: implementado e testado localmente; **por gravar (sem commit)** até avaliação do utilizador.
@@ -9,7 +13,7 @@ A aplicação **não está aprovada** para documentos reais.
 
 | N.º | Decisão |
 |---|---|
-| D1 | Autor individual conhecido e não autorizado: excluído dos resultados normais, mesmo em documentos GIN/GIM/CIG, em toda a aplicação. Só a autoria verdadeiramente desconhecida pode surgir na categoria institucional. |
+| D1 | Autor individual conhecido e não autorizado: excluído dos resultados normais, mesmo em documentos GIN/DGII-GIN, em toda a aplicação. Só a autoria verdadeiramente desconhecida pode surgir na categoria institucional. |
 | D2 | Exportações nunca incluem autoria não autorizada ou desconhecida, mesmo com a opção de a ver no ecrã. Exportação de auditoria: não implementar nesta fase. |
 | D3 | Nomes intermédios desligados por defeito; só nomes, variantes e iniciais configurados no YAML. |
 | D4 | Histórico de pesquisas desligado por defeito; opção explícita nas Definições e botão para o eliminar. |
@@ -85,7 +89,7 @@ commit, instrumentos de auditoria: `scripts/auditar_rede.py`, `scripts/medir_des
 
 A aplicação funciona localmente e sem rede, não usa APIs externas, não altera os documentos originais e o
 repositório não contém dados sensíveis. A pesquisa melhorou de forma medida num conjunto independente da
-afinação. Contudo, a auditoria encontrou **um problema crítico**: um documento classificado como contributo GIM
+afinação. Contudo, a auditoria encontrou **um problema crítico**: um documento classificado como contributo GIN
 cujo autor identificado não está autorizado é apresentado na pesquisa normal, com a indicação incorreta
 «Autoria individual não identificada». Foram também encontrados problemas altos na classificação (agendas e atas
 classificadas como contributos) e a versão 0.3.0 nunca foi testada em Windows.
@@ -159,19 +163,19 @@ não autorizados e reduzir o executável.
 | Variantes de nomes (39 casos: maiúsculas, acentos, espaços, «Apelido, Nome», e-mail, iniciais) | corretas e conservadoras | — |
 | Iniciais em minúsculas, iniciais não configuradas (MF, LH, MM) | não associadas (correto) | — |
 | Nomes intermédios: «Carlos da Costa» → Carlos Costa | associado; risco de homónimos com nomes portugueses comuns | Médio (decisão) |
-| **Documento «Contributos GIM» com autor identificado não autorizado** | **mostrado na pesquisa normal, com «Autoria individual não identificada»** | **Crítico** |
+| **Documento «Contributos GIN» com autor identificado não autorizado** | **mostrado na pesquisa normal, com «Autoria individual não identificada»** | **Crítico** |
 | E-mail de autor autorizado que reencaminha texto de terceiro sem cabeçalho reconhecível | o texto do terceiro fica atribuído ao remetente | Médio |
 | Exportação CSV com «Incluir autoria não autorizada» ativo | inclui nomes e texto de autores não autorizados | Decisão |
 | Página Documentos e lista de nomes desconhecidos (página Autores) | mostram nomes de autores não autorizados (páginas de gestão) | Baixo (decisão) |
 | Pesquisa, fichas, relações, análise de documento novo, conversa de comentários | filtro aplicado (testes existentes e novos) | — |
 | DGII-GIN | tratado como grupo e não como pessoa | — |
 
-## 6. Classificação GIM/GIN/CIG (casos novos, não usados na afinação)
+## 6. Classificação GIN/DGII-GIN (casos novos, não usados na afinação)
 
 | Caso | Resultado | Avaliação |
 |---|---|---|
-| Agenda com ponto «contributos GIM» | **forte, institucional** | Falso positivo (Alto): a penalização de agendas e atas é anulada por contexto forte |
-| Ata da CIG com «Recomendações:» e «proposta de alteração» | **provável, institucional** | Falso positivo (Alto) |
+| Agenda com ponto «contributos GIN» | **forte, institucional** | Falso positivo (Alto): a penalização de agendas e atas é anulada por contexto forte |
+| Ata do GIN com «Recomendações:» e «proposta de alteração» | **provável, institucional** | Falso positivo (Alto) |
 | «Exmos. Senhores, … comentar o projeto de decisão. Na generalidade…» | não detetado | Falso negativo (Médio) |
 | «Response of the Portuguese NRA to the European Commission consultation…» | não detetado | Falso negativo (Médio) |
 | «CONTRIBUTOS GIN» no início de um documento genérico | forte | Correto |
@@ -208,7 +212,7 @@ anterior; proibidos = documentos de autoria não autorizada ou desconhecida no t
 | 0.3.0 | 0,944 | 1,000 | 0,944 | 1,000 | 1 | 0 de 9 | 0 | 0 |
 
 Classificação neste conjunto: institucional 2/2 e contributos autónomos 4/4 em ambas as versões (casos fáceis;
-os casos difíceis da secção 6 são a evidência mais relevante). O falso positivo restante é o contributo GIM sobre
+os casos difíceis da secção 6 são a evidência mais relevante). O falso positivo restante é o contributo GIN sobre
 mundos virtuais que menciona «satélite» (2.º lugar, abaixo do documento relevante).
 
 **Limitação.** O conjunto é independente da afinação, mas foi escrito pelo mesmo autor do motor, que conhece a
@@ -249,9 +253,9 @@ Observações:
 | Múltiplas pastas, recursividade, sobreposição, exclusões, permissões, pastas indisponíveis | Aprovado (Linux) | 16 testes | correto | — | testar unidades diferentes e caminhos > 260 caracteres em Windows |
 | Junções e ligações simbólicas | Aprovado (junções: só 0.2.0 em Windows) | testes | não seguidas por defeito | — | CI Windows da 0.3.0 |
 | Identificação de autores | Aprovado com limitações | 39 variantes | conservadora | Médio | decidir a regra dos nomes intermédios |
-| Filtro de autoria em toda a aplicação | **Reprovado** | tentativa de contorno | GIM de autor não autorizado visível | **Crítico** | ocultar contributos de autor individual identificado não autorizado, mesmo se GIM/GIN |
+| Filtro de autoria em toda a aplicação | **Reprovado** | tentativa de contorno | GIN de autor não autorizado visível | **Crítico** | ocultar contributos de autor individual identificado não autorizado, mesmo se GIN/DGII-GIN |
 | Texto reencaminhado em e-mail | Aprovado com limitações | caso sintético | atribuído ao remetente | Médio | melhorar deteção de citações; assinalar incerteza |
-| Classificação GIM/GIN/CIG | Aprovado com limitações | 9 casos novos | 2 falsos positivos, 2 falsos negativos | **Alto** | penalização de agendas/atas sempre aplicada; novos padrões de resposta; novo conjunto de validação |
+| Classificação GIN/DGII-GIN | Aprovado com limitações | 9 casos novos | 2 falsos positivos, 2 falsos negativos | **Alto** | penalização de agendas/atas sempre aplicada; novos padrões de resposta; novo conjunto de validação |
 | Word (comentários, respostas, alterações) | Aprovado com limitações | documento com 6 casos difíceis | 4 problemas de fidelidade | Médio | separador entre parágrafos na âncora; conversas encadeadas; texto movido |
 | PDF e OCR | Aprovado com limitações (Linux) | 2 PDF digitalizados | funciona; erros em caracteres isolados | Baixo | agrupar linhas OCR em parágrafos; corrigir mensagem |
 | Excel e PowerPoint | Aprovado (sintético) | testes | correto | — | — |
@@ -296,14 +300,14 @@ procedimento de exportação PST → MSG; limpeza de código duplicado; correç�
 - INSTALACAO.md afirma que o LibreOffice é executado «sem acesso à rede»: é executado com um proxy inválido, o que
   impede HTTP mas não garante a ausência de outras ligações (a auditoria com strace não encontrou nenhuma).
 - MANUAL.md: numeração «7-A».
-- A documentação não refere: o tratamento de GIM com autor não autorizado (secção 5), a tabela `search_audit`
+- A documentação não refere: o tratamento de um contributo GIN com autor não autorizado (secção 5), a tabela `search_audit`
   com o texto das pesquisas, nem o comportamento sem `commentsExtended.xml`.
 
 ## 13. Decisões que dependem do utilizador
 
 | N.º | Decisão | Recomendação |
 |---|---|---|
-| D1 | Documento GIM/GIN com autor individual identificado não autorizado | Não mostrar na pesquisa normal; listar em «Contributos GIM/GIN/CIG» para validação manual |
+| D1 | Documento GIN/DGII-GIN com autor individual identificado não autorizado | Não mostrar na pesquisa normal; listar em «Contributos GIN» para validação manual |
 | D2 | Exportações quando «Incluir autoria não autorizada» está ativo | Bloquear a exportação desse conteúdo, ou marcar cada linha como «não autorizado» |
 | D3 | Regra dos nomes intermédios («Carlos da Costa» → Carlos Costa) | Desligar por defeito; usar variantes explícitas no YAML |
 | D4 | Registo de pesquisas (`search_audit`) | Manter, com opção para desligar e limpar |
@@ -328,7 +332,7 @@ procedimento de exportação PST → MSG; limpeza de código duplicado; correç�
 - [ ] BitLocker ativo no disco (e BitLocker To Go se for usada uma pen); pasta de dados fora de pastas sincronizadas.
 - [ ] Cópias de segurança verificadas e restauro testado.
 - [ ] Autorização organizacional (segurança da informação e proteção de dados).
-- [ ] Primeira utilização com uma pasta não confidencial: leitura recursiva, autores, GIM/GIN/CIG, citações,
+- [ ] Primeira utilização com uma pasta não confidencial: leitura recursiva, autores, GIN/DGII-GIN, citações,
       localizações, base de dados e cópias.
 - [ ] Amostra real anotada pela equipa e avaliação local com `scripts/avaliar_pesquisa.py`.
 - [ ] Só depois, outras pastas, mediante autorização.

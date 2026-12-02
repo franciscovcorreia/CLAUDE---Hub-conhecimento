@@ -19,7 +19,7 @@ from pathlib import Path
 
 WORDS = ("espectro faixa frequências leilão cobertura operadores rede 5G 6G satélite cabos submarinos estações "
          "amarração centros dados nuvem drones veículos conectados inteligência artificial agentes sandbox "
-         "regulação europeia consulta pública contributo parecer cibersegurança quântica metaverso "
+         "regulação europeia contributo parecer cibersegurança quântica metaverso "
          "infraestruturas resiliência interferências harmonização licenciamento").split()
 AUTHORS = ["Francisco Correia", "João Duque", "Paulo Serra", "Ricardo Exemplo", "", "Laura Henriques"]
 
@@ -40,7 +40,7 @@ def make_library(root: Path, n: int, seed: int = 7) -> None:
                 blocks.append(("p", ["Ver ", ("c", "1", "este ponto"), "."]))
                 comments = [{"id": "1", "author": rnd.choice(AUTHORS) or "Utilizador", "initials": "X",
                              "date": "2024-01-01T10:00:00Z", "text": " ".join(rnd.choice(WORDS) for _ in range(15))}]
-            title = f"Contributos GIM {i}" if i % 50 == 0 else f"Documento {i}"
+            title = f"Contributos GIN {i}" if i % 50 == 0 else f"Documento {i}"
             (d / f"doc_{i}.docx").write_bytes(build_docx(core={"title": title, "creator": rnd.choice(AUTHORS)},
                                                           blocks=blocks, comments=comments))
 
@@ -82,7 +82,7 @@ def measure(n: int) -> dict:
     t_incr = time.time() - t
     eng = SearchEngine(conn, Taxonomy(cfg.load_taxonomy()), {a["id"]: a for a in cfg.load_authors()})
     queries = ["espectro", "cabos submarinos", "drones", "agentes de IA", "leilão cobertura", '"centros de dados"',
-               "satélite OU quântica", "consulta pública parecer"]
+               "satélite OU quântica", "contributo parecer"]
     t = time.time()
     counts = [len(eng.search(SearchQuery(text=q, audit=False))) for q in queries]
     t_search = (time.time() - t) / len(queries)

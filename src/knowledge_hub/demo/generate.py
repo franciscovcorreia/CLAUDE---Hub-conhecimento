@@ -80,14 +80,14 @@ def docx_gin_26ghz() -> bytes:
         ])
 
 
-def docx_cig_drones() -> bytes:
+def docx_dgii_drones() -> bytes:
     body = ("A utilização de drones e o desenvolvimento do U-space exigem coordenação entre autoridades. "
             "As comunicações de comando e controlo de aeronaves não tripuladas devem usar faixas de frequências "
             "adequadas, com proteção contra interferências. ") * 12
     return build_docx(
-        core={"title": "Contributo CIG – Consulta pública sobre drones e U-space", "creator": "",
+        core={"title": "Contributo DGII-GIN sobre drones e U-space", "creator": "",
               "created": "2025-11-05T10:00:00Z", "modified": "2025-11-06T10:00:00Z"},
-        blocks=[("title", "Contributo CIG – Consulta pública sobre drones e U-space"), ("p", [MARK]),
+        blocks=[("title", "Contributo DGII-GIN sobre drones e U-space"), ("p", [MARK]),
                 ("h1", "Observações gerais"), ("p", [body]),
                 ("p", ["Recomenda-se ", ("c", "1", "a criação de um regime de testes"), " em ambiente controlado."])],
         comments=[{"id": "1", "author": "Utilizador", "initials": "U", "date": "2025-11-05T12:00:00Z",
@@ -118,22 +118,22 @@ def docx_parecer_veiculos() -> bytes:
     body = ("Os veículos conectados e autónomos dependem de comunicações C-ITS e C-V2X fiáveis. "
             "A faixa dos 5,9 GHz deve manter-se neutra do ponto de vista tecnológico. ") * 10
     return build_docx(
-        core={"title": "Parecer GIM sobre veículos conectados", "creator": "Paulo Serra",
+        core={"title": "Parecer GIN sobre veículos conectados", "creator": "Paulo Serra",
               "created": "2024-05-10T10:00:00Z", "modified": "2024-05-11T10:00:00Z"},
-        blocks=[("title", "Parecer GIM sobre veículos conectados"), ("p", [MARK]), ("h1", "Parecer"),
+        blocks=[("title", "Parecer GIN sobre veículos conectados"), ("p", [MARK]), ("h1", "Parecer"),
                 ("p", [body, ("ins", "Paulo Serra", "2024-05-11T09:00:00Z", " Acrescenta-se a referência à mobilidade conectada e automatizada.")]),
                 ("p", ["Sobre a ", ("c", "1", "neutralidade tecnológica"), " não há objeções."])],
         comments=[{"id": "1", "author": "Carlos Costa", "initials": "CC", "date": "2024-05-10T16:00:00Z",
                    "text": "Confirmar a posição da CEPT sobre a neutralidade tecnológica na faixa dos 5,9 GHz."}])
 
 
-def pdf_gim_5g(path: Path):
+def pdf_gin_5g(path: Path):
     import pymupdf
 
     doc = pymupdf.open()
     texts = [
-        ("GIM – Resposta à consulta pública sobre 5G standalone",
-         [MARK, "Documento de contributos GIM preparado pela equipa.",
+        ("GIN – Contributo sobre 5G standalone",
+         [MARK, "Documento de contributos GIN preparado pela equipa.",
           "1. Introdução", "A implementação de redes 5G standalone (5G SA) permite o network slicing e novos serviços "
           "para a indústria. " * 6]),
         ("2. Espectro e licenciamento",
@@ -152,8 +152,8 @@ def pdf_gim_5g(path: Path):
             page.insert_textbox(rect, p, fontsize=10)
             y += 230 if len(p) > 200 else 30
     doc.set_toc([[1, "1. Introdução", 1], [1, "2. Espectro e licenciamento", 2], [1, "3. Centros de dados", 3]])
-    doc.set_metadata({"title": "GIM – Resposta à consulta pública sobre 5G standalone", "author": "Paulo Golar",
-                      "subject": "Contributos GIM", "creationDate": "D:20260115100000+00'00'",
+    doc.set_metadata({"title": "GIN – Contributo sobre 5G standalone", "author": "Paulo Golar",
+                      "subject": "Contributos GIN", "creationDate": "D:20260115100000+00'00'",
                       "modDate": "D:20260116100000+00'00'"})
     p2 = doc[1]
     a = p2.add_text_annot((80, 140), "Sugiro mencionar a faixa dos 26 GHz para capacidade adicional.")
@@ -189,12 +189,12 @@ def pdf_scanned(path: Path):
     doc.close()
 
 
-def pptx_gim_sandboxes() -> bytes:
+def pptx_gin_sandboxes() -> bytes:
     from pptx import Presentation
 
     prs = Presentation()
     s1 = prs.slides.add_slide(prs.slide_layouts[1])
-    s1.shapes.title.text = "GIM Contributions – AI Act e sandboxes de IA"
+    s1.shapes.title.text = "GIN Contributions – AI Act e sandboxes de IA"
     s1.placeholders[1].text = (f"{MARK}\nAs AI regulatory sandboxes permitem testar sistemas de IA em condições reais.\n"
                                "Os agentes de IA levantam questões de responsabilidade.")
     s1.notes_slide.notes_text_frame.text = "Notas: referir o papel das Zonas Livres Tecnológicas."
@@ -202,7 +202,7 @@ def pptx_gim_sandboxes() -> bytes:
     s2.shapes.title.text = "Computação em nuvem e centros de dados"
     s2.placeholders[1].text = "Data centres e cloud computing: requisitos de eficiência energética."
     prs.core_properties.author = "Carlos Costa"
-    prs.core_properties.title = "GIM Contributions – AI Act e sandboxes de IA"
+    prs.core_properties.title = "GIN Contributions – AI Act e sandboxes de IA"
     from datetime import datetime as _dt
     prs.core_properties.created = _dt(2026, 3, 9, 10, 0)
     prs.core_properties.modified = _dt(2026, 3, 11, 10, 0)
@@ -329,23 +329,23 @@ def generate(dest: str | Path, *, with_legacy: bool = True) -> Path:
         shutil.rmtree(root)
     A = root / "Pasta_A_Inovacao"
     B = root / "Pasta_B_Contributos"
-    C = root / "Pasta_C_Consultas_Publicas"
+    C = root / "Pasta_C_Arquivo_Historico"
     _w(root / "EXEMPLO_LEIA-ME.txt",
        f"{MARK}\n\nBiblioteca de demonstração do Knowledge Hub. Todos os ficheiros são fictícios.\n")
     gin = docx_gin_26ghz()
     _w(A / "5G" / "2026" / "Consultas" / "Espectro" / "Nivel_5" / "Nivel_6" / "EXEMPLO_Contributos_GIN_Consulta_Espectro_26GHz.docx", gin)
     _w(A / "5G" / "2026" / "Copia" / "EXEMPLO_Contributos_GIN_Consulta_Espectro_26GHz.docx", gin)  # cópia idêntica
     (A / "5G").mkdir(parents=True, exist_ok=True)
-    pdf_gim_5g(A / "5G" / "EXEMPLO_Resposta_Consulta_5G_Standalone_GIM.pdf")
-    _w(A / "IA" / "Sandboxes" / "EXEMPLO_GIM_Contributions_AI_Act_Sandboxes.pptx", pptx_gim_sandboxes())
+    pdf_gin_5g(A / "5G" / "EXEMPLO_Contributo_5G_Standalone_GIN.pdf")
+    _w(A / "IA" / "Sandboxes" / "EXEMPLO_GIN_Contributions_AI_Act_Sandboxes.pptx", pptx_gin_sandboxes())
     _w(A / "Arquivo_Excluir" / "EXEMPLO_Rascunho_a_excluir.txt", f"{MARK}\nRascunho sobre 5G que deve ser excluído.")
     _w(B / "Inteligencia_Artificial" / "Agentes" / "EXEMPLO_Matriz_Comentarios_Agentes_IA.xlsx", xlsx_agentes())
     _w(B / "Cabos_Submarinos" / "EXEMPLO_Email_Cabos_Submarinos.eml", eml_cabos(docx_anexo_cabos()))
     _w(B / "Cabos_Submarinos" / "Respostas" / "EXEMPLO_Email_Cabos_Resposta.eml", eml_cabos_resposta())
     _w(B / "Centros_Dados" / "EXEMPLO_Email_Centros_Dados.msg", msg_centros_dados())
-    _w(C / "CIG" / "EXEMPLO_Contributo_CIG_Consulta_Publica_Drones.docx", docx_cig_drones())
-    _w(C / "CIG" / "EXEMPLO_Nota_reuniao_CIG.txt",
-       f"{MARK}\nNota de reunião. A CIG apresentou o plano anual. Sem relação com consultas.\n")
+    _w(C / "Drones" / "EXEMPLO_Contributo_DGII-GIN_Drones.docx", docx_dgii_drones())
+    _w(C / "Reunioes" / "EXEMPLO_Nota_reuniao_plano_anual.txt",
+       f"{MARK}\nNota de reunião. A equipa GIN apresentou o plano anual de atividades.\n")
     _w(C / "Satelites" / "EXEMPLO_Relatorio_Satelites_Autor_Externo.docx", docx_satelites_externo())
     _w(C / "Quantica" / "EXEMPLO_Nota_Computacao_Quantica_sem_autor.txt",
        f"{MARK}\n\nA computação quântica e a criptografia pós-quântica (PQC) terão impacto na segurança das redes.\n")
@@ -366,7 +366,7 @@ def generate(dest: str | Path, *, with_legacy: bool = True) -> Path:
         from ..extractors.legacy import find_soffice
         soffice = find_soffice()
         leg = _mk(C / "Legado")
-        src = _w(leg / "EXEMPLO_Parecer_GIM_Veiculos_Conectados.docx", docx_parecer_veiculos())
+        src = _w(leg / "EXEMPLO_Parecer_GIN_Veiculos_Conectados.docx", docx_parecer_veiculos())
         made = []
         for ext in ("doc", "odt"):
             if odt_or_legacy(soffice, src, ext, leg):
@@ -374,7 +374,7 @@ def generate(dest: str | Path, *, with_legacy: bool = True) -> Path:
         x = _w(leg / "EXEMPLO_Folha_Legado.xlsx", xlsx_agentes())
         if odt_or_legacy(soffice, x, "xls", leg):
             made.append("xls")
-        p = _w(leg / "EXEMPLO_Apresentacao_Legado.pptx", pptx_gim_sandboxes())
+        p = _w(leg / "EXEMPLO_Apresentacao_Legado.pptx", pptx_gin_sandboxes())
         if odt_or_legacy(soffice, p, "ppt", leg):
             made.append("ppt")
         # manter apenas as versões convertidas (formatos antigos) para testar esses leitores

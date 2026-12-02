@@ -22,7 +22,7 @@ NAV = [
     ("inicio", "Painel", "home"),
     ("pesquisa", "Pesquisa", "search"),
     ("biblioteca", "Biblioteca", "folder"),
-    ("institucionais", "Contributos GIM/GIN/CIG", "star"),
+    ("institucionais", "Contributos GIN", "star"),
     ("analise", "Analisar documento novo", "open"),
     ("fichas", "Fichas temáticas", "tag"),
     ("documentos", "Documentos", "file"),
@@ -139,7 +139,7 @@ class MainWindow(QMainWindow):
             return
         root = generate(base)
         lib: LibraryPage = self.pages["biblioteca"]
-        for sub in ("Pasta_A_Inovacao", "Pasta_B_Contributos", "Pasta_C_Consultas_Publicas"):
+        for sub in ("Pasta_A_Inovacao", "Pasta_B_Contributos", "Pasta_C_Arquivo_Historico"):
             try:
                 self.ctx.library.add_folder(str(root / sub))
             except ValueError:

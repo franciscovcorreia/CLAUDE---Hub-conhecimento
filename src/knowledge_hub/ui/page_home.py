@@ -60,7 +60,7 @@ class HomePage(Page):
         self.c_comments = Card("0", "Comentários extraídos", "Todos os comentários, respostas, anotações e notas, "
                                                              "de qualquer autor.")
         self.c_themes = Card("0", "Temas indexados", "Temas da taxonomia com conteúdo indexado.")
-        self.c_inst = Card("0", "Documentos prioritários GIM/GIN/CIG",
+        self.c_inst = Card("0", "Contributos institucionais GIN",
                            "Contributos institucionais com correspondência forte ou provável.")
         self.c_last = Card("—", "Última atualização")
         cards = [self.c_found, self.c_done, self.c_contrib, self.c_comments, self.c_themes, self.c_inst, self.c_last]
@@ -76,7 +76,14 @@ class HomePage(Page):
         self.ch_years.clicked.connect(self._year)
         charts.addWidget(_panel("Temas com maior número de contributos", self.ch_themes), 3)
         charts.addWidget(_panel("Evolução dos contributos por ano", self.ch_years), 2)
+        self.ch_prov = BarChart(horizontal=True, empty_text="Ainda sem documentos indexados")
+        self.ch_prov.clicked.connect(lambda p: ctx.search_requested.emit({"text": "", "provenance": p}))
+        charts.addWidget(_panel("Documentos por proveniência", self.ch_prov), 3)
         self.root.addLayout(charts, 1)
+        self.unthemed = QLabel("")
+        self.unthemed.setObjectName("Muted")
+        self.unthemed.setWordWrap(True)
+        self.root.addWidget(self.unthemed)
         hint = QLabel("Clique numa barra para ver os contributos correspondentes.")
         hint.setObjectName("Muted")
         self.root.addWidget(hint)
@@ -141,3 +148,11 @@ class HomePage(Page):
             f"FROM segments s JOIN documents d ON d.id=s.document_id WHERE s.visibility!='oculto' "
             f"AND s.kind IN {CONTRIB_KINDS_SQL} AND y GLOB '[12][0-9][0-9][0-9]' GROUP BY y ORDER BY y").fetchall()
         self.ch_years.set_data([(r[0], r[1], r[0]) for r in years[-12:]])
+        prov = c.execute("SELECT provenance, COUNT(*) FROM documents WHERE COALESCE(provenance,'')!='' "
+                         "GROUP BY provenance ORDER BY COUNT(*) DESC").fetchall()
+        self.ch_prov.set_data([(r[0], r[1], r[0]) for r in prov])
+        unthemed = one(f"SELECT COUNT(*) FROM segments s WHERE s.visibility!='oculto' AND s.kind IN {CONTRIB_KINDS_SQL} "
+                       "AND NOT EXISTS (SELECT 1 FROM segment_themes st WHERE st.segment_id=s.id)")
+        self.unthemed.setText(
+            f"{fmt(unthemed)} contributo(s) visível(eis) sem tema configurado na taxonomia. Continuam pesquisáveis "
+            "por texto livre; a taxonomia serve para expandir a pesquisa e nunca a restringe." if unthemed else "")

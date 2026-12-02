@@ -25,7 +25,7 @@ src/knowledge_hub/
     models.py           Segment, ExtractedDocument, tipos de conteúdo e de autoria
     text.py             Normalização, língua, radicais
     authors.py          Identificação de autores autorizados
-    classify.py         Documentos prioritários GIM/GIN/DGII-GIN/CIG
+    classify.py         Documentos prioritários GIN/DGII-GIN
     taxonomy.py         Temas e sinónimos
     entities.py         Entidades e referências normativas
   extractors/           Leitura e extração por formato (texto, comentários, alterações)
@@ -120,22 +120,24 @@ Regra de visibilidade na pesquisa normal (critérios separados de autoria e clas
 | Situação | Visível por defeito | Autor apresentado |
 |---|---|---|
 | Autor do segmento autorizado | Sim | Nome do autor e método de correspondência |
-| Documento institucional (GIM/GIN/DGII-GIN/CIG) e segmento de texto do documento | Sim | «Autoria individual não identificada» |
+| Documento institucional (GIN/DGII-GIN) e segmento de texto do documento | Sim | «Autoria individual não identificada» |
 | Comentário/alteração de autor não autorizado ou desconhecido | Não | (só com a opção de incluir conteúdo oculto) |
 | Texto de documento com autor não autorizado ou desconhecido, não institucional | Não | idem |
 
 Alterar a lista de autores reaplica as regras a todo o índice sem reler os ficheiros.
 
-## 6. Classificação GIM/GIN/DGII-GIN/CIG
+## 6. Classificação GIN/DGII-GIN
 
 Os padrões estão em `priority_document_patterns.yaml`. Três famílias de evidência, combinadas:
 
-1. **Siglas de grupo** (GIM, GIN, DGII-GIN, CIG), pesadas por zona: nome do ficheiro (4), título e assunto (3),
+1. **Siglas de grupo** (GIN, DGII-GIN), pesadas por zona: nome do ficheiro (4), título e assunto (3),
    metadados (3), cabeçalhos e primeiras páginas (2), texto integral (1, máximo 3 ocorrências). No corpo só
-   contam em maiúsculas. CIG é marcado como ambíguo.
-2. **Contexto de contributo**: tipos documentais (resposta a consulta, documento de posição, parecer, contributo
-   técnico, comentários consolidados, observações técnicas, resposta institucional, contributo para grupo de
-   trabalho…), com frases e expressões regulares editáveis.
+   contam em maiúsculas. Na versão 0.4.0 as siglas GIM e CIG, introduzidas por engano, foram retiradas
+   (padrões, base de dados e configurações do utilizador são migrados automaticamente).
+2. **Contexto de contributo**: tipos documentais genéricos (contributo, parecer, documento de posição, nota ou
+   contributo técnico, observações e comentários, proposta ou recomendação, análise ou estudo, resposta
+   institucional a qualquer pedido externo), com frases e expressões regulares editáveis. Nenhum tipo de
+   processo (por exemplo, consultas públicas) é privilegiado.
 3. **Sinais estruturais** (0.3.0), independentes da sigla e do nome: perguntas e respostas, recomendações ou
    conclusões, propostas de alteração ou de redação, observações na generalidade ou na especialidade,
    destinatário institucional, questionário, identificador de processo. Com soma ≥ 3, valem como contexto forte.
@@ -146,13 +148,33 @@ confirmada.
 | Nível | Regra | Institucional |
 |---|---|---|
 | Correspondência forte | Sigla em zona forte e contexto forte (expressões ou estrutura) | Sim |
-| Correspondência provável | Sigla em zona forte com contexto só no corpo; sigla só no corpo com contexto forte; CIG com contexto forte | Sim |
+| Correspondência provável | Sigla em zona forte com contexto só no corpo; sigla só no corpo com contexto forte | Sim |
 | Possível correspondência | Sigla em zona forte em documento extenso sem contexto; contributo autónomo sem sigla; mensagens | Não |
 | Correspondência não confirmada | Sigla sem contexto, ou documento penalizado | Não |
 
-Cada documento recebe **categorias documentais** (GIM, GIN, DGII-GIN, CIG, Consulta pública, Parecer, Documento
-de posição, Contributo autónomo, Documento relacionado) e uma **explicação legível** gravada na base de dados
+Cada documento recebe **categorias documentais** (GIN, DGII-GIN, Parecer, Documento de posição, Contributo
+autónomo, Documento relacionado) e uma **explicação legível** gravada na base de dados
 (`class_explanation`). A classificação é independente do filtro de autores. As decisões manuais prevalecem.
+
+**Proveniência** (0.4.0, coluna `documents.provenance`), separada do nível de classificação e do filtro de
+autores, calculada só a partir de evidência:
+
+| Proveniência | Regra |
+|---|---|
+| Contributo institucional (GIN) ou (DGII-GIN) | Classificação forte ou provável; ou autor do documento é a identificação de grupo DGII-GIN |
+| Documento produzido pela equipa | Autor do documento é um membro autorizado |
+| Contributo coletivo | Comentários, alterações ou mensagens de dois ou mais autores autorizados num documento de terceiros |
+| Contributo individual | Contributos de um único autor autorizado num documento de terceiros |
+| Potencialmente relevante | Contexto de contributo sem identificação nem autoria da equipa (por validar) |
+| Apenas menciona a equipa | A sigla surge sem contexto de contributo |
+| Sem evidência | Nenhum dos anteriores |
+
+Uma identificação de grupo (DGII-GIN) nunca é atribuída a uma pessoa: é apresentada como «DGII-GIN
+(identificação de grupo; autoria individual não identificada)».
+
+**Taxonomia aberta**: os temas servem para expandir e organizar a pesquisa, nunca para a restringir. Qualquer
+termo é pesquisável por texto livre, mesmo sem tema configurado. Os temas podem ter subtemas (`tema_pai`); o
+filtro por um tema inclui os subtemas.
 
 ## 7. Pesquisa
 

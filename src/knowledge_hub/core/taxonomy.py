@@ -78,6 +78,17 @@ class Taxonomy:
                 hits.append(ThemeHit(tid, sum(found.values()), sorted(found, key=lambda k: -found[k])))
         return hits
 
+    def descendants(self, theme_id: str) -> list[str]:
+        """O tema e todos os seus subtemas (qualquer profundidade)."""
+        out, stack = [], [theme_id]
+        while stack:
+            tid = stack.pop()
+            if tid in out:
+                continue
+            out.append(tid)
+            stack.extend(t["id"] for t in self.themes if t.get("parent") == tid)
+        return out
+
     def is_broad(self, phrase: str) -> bool:
         """Conceito principal de um tema (o primeiro conceito, ou o que contém o nome do tema).
 

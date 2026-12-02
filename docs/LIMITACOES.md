@@ -41,9 +41,9 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 9. **Caixas de texto e formas em Word**: o texto em caixas de texto desenhadas não é extraído nesta versão.
 10. **Assinaturas de e-mail**: a remoção é heurística (delimitador `--`, fórmulas de despedida, avisos de
     confidencialidade conhecidos). Assinaturas atípicas podem ficar no texto.
-11. **Classificação GIM/GIN/CIG**: baseada em regras e evidências, sem compreensão semântica. Deve ser afinada
-    com documentos reais (aprovação de variantes na página Temas e termos e decisões manuais). O significado de
-    «CIG» é ambíguo e é tratado de forma conservadora.
+11. **Classificação GIN/DGII-GIN**: baseada em regras e evidências, sem compreensão semântica. Deve ser afinada
+    com documentos reais (aprovação de variantes na página Temas e termos e decisões manuais). As únicas
+    designações reconhecidas são GIN e DGII-GIN; uma identificação de grupo nunca é atribuída a uma pessoa.
 12. **Iniciais**: só são reconhecidas as configuradas. Para Mário Florentino, Laura Henriques e Margarida
     Mendonça não foram configuradas iniciais, por não constarem da especificação.
 13. **Novos termos da taxonomia** aplicam-se após «Reindexar tudo».

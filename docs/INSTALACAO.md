@@ -77,7 +77,7 @@ pode ser reutilizado, ligado apenas a 127.0.0.1 e com a telemetria desativada.
 |---|---|
 | `knowledge_hub.sqlite3` | Índice e metadados (contém excertos dos documentos) |
 | `config\author_allowlist.yaml` | Autores autorizados (editável) |
-| `config\priority_document_patterns.yaml` | Padrões de documentos GIM/GIN/DGII-GIN/CIG (editável) |
+| `config\priority_document_patterns.yaml` | Padrões de documentos GIN/DGII-GIN (editável) |
 | `config\taxonomia.yaml` | Temas, conceitos e sinónimos (editável) |
 | `definicoes.json` | Definições da aplicação |
 | `backups\` | Cópias de segurança automáticas da base de dados |

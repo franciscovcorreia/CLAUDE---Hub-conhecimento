@@ -7,7 +7,7 @@ guardado no repositório de código.
 
 Ficheiros editáveis sem alterar o código (pasta config/ dos dados):
   author_allowlist.yaml              autores autorizados
-  priority_document_patterns.yaml    padrões de documentos GIM/GIN/DGII-GIN/CIG
+  priority_document_patterns.yaml    padrões de contributos institucionais GIN/DGII-GIN
   taxonomia.yaml                     temas, conceitos e sinónimos
 Na primeira utilização são copiados a partir das versões por defeito incluídas
 no programa (src/knowledge_hub/resources).
@@ -78,7 +78,7 @@ class Settings:
     record_search_history: bool = False  # D4: o texto das pesquisas não é guardado por defeito
     generic_author_names: list[str] = field(default_factory=lambda: list(DEFAULT_GENERIC_AUTHORS))
     font_point_size: int = 11
-    settings_version: int = 2
+    settings_version: int = 3
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Settings":
@@ -124,14 +124,20 @@ def taxonomy_from_yaml(data: dict) -> dict:
         concepts = [[str(x) for x in c if str(x).strip()] for c in t.get("conceitos") or [] if c]
         themes.append({"id": str(t.get("id") or _slug(label)), "label": label, "concepts": [c for c in concepts if c],
                        "definition": str(t.get("definicao") or ""),
-                       "related": [str(x) for x in t.get("temas_relacionados") or []]})
+                       "related": [str(x) for x in t.get("temas_relacionados") or []],
+                       "parent": str(t.get("tema_pai") or "")})
     return {"themes": themes}
 
 
 def taxonomy_to_yaml(tax: dict) -> dict:
-    return {"temas": [{"id": t["id"], "tema": t["label"], "definicao": t.get("definition", ""),
-                       "conceitos": t.get("concepts", []), "temas_relacionados": t.get("related", [])}
-                      for t in tax["themes"]]}
+    out = []
+    for t in tax["themes"]:
+        item = {"id": t["id"], "tema": t["label"], "definicao": t.get("definition", ""),
+                "conceitos": t.get("concepts", []), "temas_relacionados": t.get("related", [])}
+        if t.get("parent"):
+            item["tema_pai"] = t["parent"]
+        out.append(item)
+    return {"temas": out}
 
 
 def default_authors() -> list[dict]:
@@ -162,6 +168,8 @@ class Config:
             (self.home / sub).mkdir(parents=True, exist_ok=True)
         self.settings = self.load_settings()
         self._migrate_legacy()
+        if self.settings.settings_version < 3:
+            self._migrate_nomenclature()
 
     # caminhos -------------------------------------------------------------
     @property
@@ -275,6 +283,51 @@ class Config:
             data.setdefault("tipos_documentais", []).append(
                 {"tipo": doc_kind, "designacao": doc_kind, "peso": 2, "frases": [phrase], "regex": []})
         self.save_patterns(data)
+
+    # migração da versão 0.3 (nomenclatura) -----------------------------------
+    def _migrate_nomenclature(self) -> None:
+        """Versão 0.4.0: as únicas designações institucionais são GIN e DGII-GIN e as consultas públicas
+        deixaram de ser categoria. As cópias do utilizador dos ficheiros YAML são atualizadas; as versões
+        anteriores ficam guardadas com o sufixo «.anterior-0.3.yaml». As variantes aprovadas pelo utilizador
+        para tipos documentais que se mantêm são preservadas."""
+        retired_groups = {"GIM", "CIG"}
+        retired_kinds = {"resposta_consulta", "consulta_publica"}
+        if self.patterns_path.exists():
+            try:
+                old = _yaml(self.patterns_path.read_text("utf-8"))
+            except (OSError, yaml.YAMLError):
+                old = {}
+            backup = self.patterns_path.with_suffix(".anterior-0.3.yaml")
+            if not backup.exists():
+                _atomic_write(backup, self.patterns_path.read_text("utf-8"))
+            new = default_patterns()
+            keep = {g["rotulo"] for g in new.get("grupos", [])}
+            for g in old.get("grupos", []) or []:  # grupos acrescentados pelo utilizador (não retirados)
+                if g.get("rotulo") not in retired_groups and g.get("rotulo") not in keep:
+                    new["grupos"].append(g)
+            by_kind = {t["tipo"]: t for t in new.get("tipos_documentais", [])}
+            for t in old.get("tipos_documentais", []) or []:
+                if t.get("tipo") in retired_kinds or t.get("tipo") not in by_kind:
+                    continue
+                for ph in t.get("frases") or []:
+                    if ph not in by_kind[t["tipo"]]["frases"]:
+                        by_kind[t["tipo"]]["frases"].append(ph)
+            self.save_patterns(new)
+        if self.taxonomy_path.exists():
+            try:
+                tax = self.load_taxonomy()
+            except ConfigError:
+                tax = None
+            if tax is not None:
+                backup = self.taxonomy_path.with_suffix(".anterior-0.3.yaml")
+                if not backup.exists():
+                    _atomic_write(backup, self.taxonomy_path.read_text("utf-8"))
+                tax["themes"] = [t for t in tax["themes"] if t["id"] != "consultas"]
+                for t in tax["themes"]:
+                    t["related"] = [r for r in t.get("related", []) if r != "consultas"]
+                self.save_taxonomy(tax)
+        self.settings.settings_version = 3
+        self.save_settings()
 
     # migração da versão 0.1 (JSON) ------------------------------------------
     def _migrate_legacy(self) -> None:

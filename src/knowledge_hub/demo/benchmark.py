@@ -66,8 +66,8 @@ def _eml(sender, subject, date, body, mid, irt=None):
 def documents() -> dict[str, tuple[str, object]]:
     """código -> (caminho relativo, conteúdo em bytes ou função que escreve o ficheiro)."""
     d: dict[str, tuple[str, object]] = {}
-    d["D01"] = ("Inovacao/6G/Contributos_GIM_6G.docx", _docx(
-        "Contributos GIM sobre a visão 6G", "Francisco Correia", "2025-04-10T10:00:00Z",
+    d["D01"] = ("Inovacao/6G/Contributos_GIN_6G.docx", _docx(
+        "Contributos GIN sobre a visão 6G", "Francisco Correia", "2025-04-10T10:00:00Z",
         [("h1", "1. Enquadramento")] + _p(
             "A preparação das redes 6G e das IMT-2030 exige identificar desde já as faixas candidatas. " + FILLER * 3,
             "Recomenda-se que a ANACOM acompanhe os estudos do ITU-R sobre IMT-2030. " + FILLER * 2)))
@@ -80,7 +80,7 @@ def documents() -> dict[str, tuple[str, object]]:
             + FILLER * 2)))
     d["D03"] = ("Reunioes/notas_reuniao_2024.docx", _docx(
         "Notas", "Laura Henriques", "2024-06-05T10:00:00Z",
-        _p("Contributos da CIG para a consulta pública sobre veículos conectados e C-V2X.",
+        _p("Contributos do DGII-GIN sobre veículos conectados e C-V2X.",
            f"{P} 1: Que faixas devem ser reservadas para C-ITS? Resposta: a faixa dos 5,9 GHz, em neutralidade "
            "tecnológica. " + FILLER * 2,
            f"{P} 2: Como garantir a interoperabilidade? Resposta: através de normas ETSI e testes em ZLT. " + FILLER * 2,
@@ -134,9 +134,9 @@ def documents() -> dict[str, tuple[str, object]]:
     d["D13"] = ("Externos/agentes_sem_autor.txt", f"{MARK}\n\nOs agentes de IA e a IA agêntica exigem regras novas.\n")
     d["D14"] = ("Reunioes/presencas.docx", _docx(
         "Lista de presenças", "Paulo Serra", "2024-05-05T10:00:00Z",
-        _p("Presentes: GIM, GIN e CIG. Ordem de trabalhos: pontos diversos.")))
-    d["D15"] = ("Contributos/Contributos_GIM_metaverso.docx", _docx(
-        "Contributos GIM sobre o metaverso", "Carlos Costa", "2024-10-10T10:00:00Z",
+        _p("Presentes: GIN e DGII-GIN. Ordem de trabalhos: pontos diversos.")))
+    d["D15"] = ("Contributos/Contributos_GIN_metaverso.docx", _docx(
+        "Contributos GIN sobre o metaverso", "Carlos Costa", "2024-10-10T10:00:00Z",
         _p("O metaverso e os mundos virtuais exigem redes de baixa latência e espectro adicional para XR. "
            + FILLER * 3)))
     d["D16a"] = ("Correio/datacentres_1.eml", _eml(
@@ -186,7 +186,7 @@ def documents() -> dict[str, tuple[str, object]]:
         "Ata da reunião", "Carlos Costa", "2024-03-03T10:00:00Z",
         _p("Ata da reunião de coordenação. " + FILLER * 4,
            "Ponto 2: calendário de férias e organização interna. " + FILLER * 3),
-        header="Ata da reunião do GIM"))
+        header="Ata da reunião do GIN"))
     return d
 
 
@@ -204,11 +204,11 @@ GROUND_TRUTH = {
         "centros de dados eficiência energética": {"relevant": [["D16a", "D16b"]], "forbidden": []},
         "BoR (24) 123": {"relevant": [["D10"], ["D11"]], "forbidden": []},
         "espectro": {"relevant": [["D04"], ["D08"], ["D02"], ["D18"], ["D06"], ["D21"]], "forbidden": ["D12", "D19"],
-                     "notes": "D15 (GIM metaverso) menciona espectro de passagem: conta como resultado irrelevante"},
+                     "notes": "D15 (GIN metaverso) menciona espectro de passagem: conta como resultado irrelevante"},
         "Gigabit Infrastructure Act": {"relevant": [["D20"]], "forbidden": []},
         "redes privadas 5G licenças locais": {"relevant": [["D21"]], "forbidden": []},
     },
-    # institucional: deve ser tratado como contributo GIM/GIN/CIG (forte ou provável)
+    # institucional: deve ser tratado como contributo GIN/DGII-GIN (forte ou provável)
     "institutional": {"D01": True, "D02": True, "D03": True, "D15": True, "D20": True, "D14": False,
                       "D04": False, "D05": False, "D12": False, "D18": False, "D19": False, "D08": False,
                       "D06": False, "D21": False, "D22": False, "D23": False},
@@ -239,13 +239,13 @@ def validation_documents() -> dict[str, tuple[str, object]]:
         _p("A transposição da NIS2 implica novas obrigações de notificação de incidentes. " + FILLER)))
     d["V06"] = ("Arquivo/texto_versao_final.docx", _docx(
         "Texto", "", "2020-06-06T10:00:00Z",
-        _p("Segue o contributo consolidado da equipa GIM sobre a revisão do quadro de serviço universal. "
+        _p("Segue o contributo consolidado da equipa GIN sobre a revisão do quadro de serviço universal. "
            + FILLER * 3, "Conclusões: manter a tarifa social e rever o financiamento. " + FILLER * 2)))
     d["V07"] = ("Externos/satelites_externo.docx", _docx(
         "Satélites", "Ana Exemplo", "2023-03-03T10:00:00Z",
         _p("As constelações de satélites LEO são essenciais. " + FILLER)))
-    d["V08"] = ("Reunioes/agenda_gim.docx", _docx(
-        "Agenda da reunião GIM", "Paulo Serra", "2024-04-04T10:00:00Z",
+    d["V08"] = ("Reunioes/agenda_gin.docx", _docx(
+        "Agenda da reunião GIN", "Paulo Serra", "2024-04-04T10:00:00Z",
         _p("Agenda: 1. Serviço universal. 2. Satélites. 3. Diversos. " + FILLER * 2)))
     return d
 
@@ -273,9 +273,9 @@ def independent_documents() -> dict[str, tuple[str, object]]:
         _p("The Digital Networks Act should preserve spectrum harmonisation at EU level. " + FILLER * 2)))
     d["I02"] = ("Pastas/nota_interna_7.docx", _docx(
         "Nota", "", "2024-12-01T10:00:00Z",
-        _p("Contributo GIM para a consulta sobre o Regulamento da IA.",
+        _p("Contributo GIN sobre o Regulamento da IA.",
            "As regulatory sandboxes devem ter critérios de entrada transparentes. " + FILLER * 4),
-        header="GIM - Nota interna"))
+        header="GIN - Nota interna"))
     d["I03"] = ("Docs/pp_satcom.pdf", lambda p: _pdf(
         p, "Position paper on satellite communications", "Paulo Golar", "D:20240610100000+00'00'",
         [[MARK, "Position paper on satellite communications",
@@ -308,8 +308,8 @@ def independent_documents() -> dict[str, tuple[str, object]]:
     d["I10"] = ("Docs/mobilidade.docx", _docx(
         "Mobilidade", "Mário Florentino", "2022-04-04T10:00:00Z",
         _p("Os testes de veículos self-driving e de C-ITS exigem corredores dedicados. " + FILLER)))
-    d["I11"] = ("Contributos/Contributos_GIM_metaverso_2.docx", _docx(
-        "Contributos GIM sobre mundos virtuais", "Paulo Serra", "2023-09-09T10:00:00Z",
+    d["I11"] = ("Contributos/Contributos_GIN_metaverso_2.docx", _docx(
+        "Contributos GIN sobre mundos virtuais", "Paulo Serra", "2023-09-09T10:00:00Z",
         _p("Os mundos virtuais exigem baixa latência; a ligação por satélite é marginal. " + FILLER * 3)))
     d["I12"] = ("Docs/observacoes_projeto.docx", _docx(
         "Observações ao projeto de regulamento", "João Duque", "2021-07-07T10:00:00Z",

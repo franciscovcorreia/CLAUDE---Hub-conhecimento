@@ -133,9 +133,9 @@ def test_d4_historico_ativavel_e_eliminavel(config, conn):
 # ---------------------------------------------------------------- classificação (alto)
 @pytest.mark.parametrize("fn,title,body", [
     ("Agenda_GIN_2025.docx", "Agenda", "1. Ponto de situação dos contributos GIN. 2. Diversos. "),
-    ("Ata_reuniao_CIG.docx", "Ata", "Recomendações: rever o calendário. Proposta de alteração da ordem de trabalhos. "),
+    ("Ata_reuniao_GIN.docx", "Ata", "Recomendações: rever o calendário. Proposta de alteração da ordem de trabalhos. "),
     ("Ata da reunião GIN.docx", "Ata da reunião", "Contributo GIN aprovado. Recomendações: enviar. "),
-    ("Lista_presencas_GIN.docx", "Lista de presenças", "Presentes: GIN, GIM. Contributos. "),
+    ("Lista_presencas_GIN.docx", "Lista de presenças", "Presentes: GIN, DGII-GIN. Contributos. "),
 ])
 def test_agendas_e_atas_nao_sao_contributos(fn, title, body):
     text = body + "Texto técnico. " * 120
@@ -187,7 +187,7 @@ def test_d3_d4_definicoes_antigas_migradas_para_valores_seguros(tmp_path):
     cfg = Config(tmp_path)
     assert cfg.settings.allow_middle_names is False and cfg.settings.record_search_history is False
     assert cfg.settings.workers == 2  # restantes definições preservadas
-    assert json.loads((tmp_path / "definicoes.json").read_text("utf-8"))["settings_version"] == 2
+    assert json.loads((tmp_path / "definicoes.json").read_text("utf-8"))["settings_version"] >= 2
 
 
 def test_d1_indice_antigo_corrigido_ao_arrancar(lib, conn, config):

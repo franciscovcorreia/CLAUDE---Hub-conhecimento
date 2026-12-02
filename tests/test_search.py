@@ -78,9 +78,9 @@ def test_autor_externo_comentario_autorizado_visivel(indexed):
 
 def test_documento_institucional_sem_autor_individual(indexed):
     res = s(indexed, "U-space")
-    inst = [r for r in res if r.filename.startswith("EXEMPLO_Contributo_CIG")]
+    inst = [r for r in res if r.filename.startswith("EXEMPLO_Contributo_DGII-GIN")]
     assert inst and all(r.author_display == "Autoria individual não identificada" for r in inst)
-    assert all(r.visibility == "institucional" and "CIG" in r.labels for r in inst)
+    assert all(r.visibility == "institucional" and "DGII-GIN" in r.labels for r in inst)
     assert any("autoria individual não está identificada" in j for j in inst[0].justification)
 
 
@@ -112,7 +112,7 @@ def test_filtros_combinados(indexed):
     assert all(r.family == "pdf" for r in s(indexed, "espectro", families=["pdf"]))
     assert all(r.kind == "comentario" for r in s(indexed, "", kinds=["comentario"]))
     assert {r.author_display for r in s(indexed, "", authors=["joao_duque"])} == {"João Duque"}
-    assert all("GIM" in r.labels for r in s(indexed, "", labels=["GIM"]))
+    assert all("GIN" in r.labels for r in s(indexed, "", labels=["GIN"]))
     res = s(indexed, "", themes=["cabos_submarinos"])
     assert res and all(any(t[0] == "cabos_submarinos" for t in r.themes) for r in res)
     res = s(indexed, "", entities=["BEREC"])
@@ -154,7 +154,8 @@ def test_expressao_fts_segura():
 
 def test_facetas(indexed):
     f = facet_values(indexed["conn"])
-    assert ("GIM", 2) <= max(f["labels"]) or any(l == "GIM" for l, _ in f["labels"])
+    rotulos = {l for l, _ in f["labels"]}
+    assert "GIN" in rotulos and not ({"GIM", "CIG"} & rotulos)
     assert any(e == "BEREC" for e, _ in f["entities"])
 
 

@@ -1,11 +1,16 @@
-# Padrões de identificação de documentos prioritários (contributos GIM, GIN, DGII-GIN e CIG).
+# Padrões de identificação de contributos institucionais da equipa de Inovação (GIN e DGII-GIN).
 #
 # Editável sem alterar o código: a cópia em uso está na pasta de dados da aplicação
 # (%LOCALAPPDATA%\KnowledgeHub\config\priority_document_patterns.yaml). Depois de editar,
-# use «Recarregar padrões» em Contributos institucionais e «Reindexar tudo».
+# use «Aplicar padrões» em Contributos GIN e «Reindexar tudo».
 #
-# Princípio: um documento NUNCA é classificado só porque contém a sigla GIM, GIN ou CIG.
-# A sigla tem de surgir com contexto de contributo, resposta, parecer ou consulta.
+# Princípios:
+# - As únicas designações institucionais confirmadas são GIN e DGII-GIN.
+# - Um documento NUNCA é classificado como contributo GIN só porque menciona a sigla: a sigla tem de surgir
+#   com contexto de contributo (expressões ou estrutura do documento).
+# - A identificação não depende do tema, da finalidade nem do tipo de documento; estes padrões apenas
+#   reforçam a evidência. Documentos sem sigla continuam pesquisáveis e podem ser contributos da equipa
+#   (identificados pela autoria, pelos comentários e alterações, ou pela estrutura).
 
 # Peso de cada zona do documento onde a evidência é encontrada.
 pesos_zonas:
@@ -18,137 +23,107 @@ pesos_zonas:
   corpo: 1         # texto integral (no máximo 3 ocorrências contam)
 
 limiares:
-  documento_extenso_palavras: 300   # extensão mínima para documento autónomo extenso
+  documento_extenso_palavras: 300   # extensão mínima para documento autónomo extenso (nunca é prova suficiente)
   contexto_forte: 2                 # pontuação mínima de contexto de contributo nas zonas fortes
   estrutura_forte: 3                # soma mínima dos sinais estruturais para valer como contexto forte
 
-# Designações de grupo. São classificadas separadamente (GIM, GIN e CIG não são sinónimos).
-# As expressões são regulares; no corpo do texto só contam em MAIÚSCULAS.
-# "ambiguo: true" exige contexto de contributo nas zonas fortes para chegar a «provável».
+# Identificação institucional da equipa. As expressões são regulares; no corpo do texto só contam em MAIÚSCULAS.
 grupos:
   - rotulo: DGII-GIN
     institucional: true
     ambiguo: false
     expressoes: ['DGII\s*[-_/\s]?\s*GIN']
-  - rotulo: GIM
-    institucional: true
-    ambiguo: false
-    expressoes: ['GIM']
   - rotulo: GIN
     institucional: true
     ambiguo: false
     expressoes: ['GIN']
-  - rotulo: CIG
-    institucional: true
-    ambiguo: true
-    expressoes: ['CIG']
 
-# Expressões de contexto de contributo. Aplicadas a texto sem acentos e em minúsculas.
+# Expressões de contexto de contributo, aplicadas a texto sem acentos e em minúsculas. Não são categorias
+# exclusivas: qualquer tipo de documento pode conter contributos.
 #   frases: texto simples (os espaços aceitam qualquer separador)
 #   regex:  expressões regulares (para plurais e variações)
 #   peso:   1 = contexto fraco, 2 = contexto normal
 tipos_documentais:
-  - tipo: resposta_consulta
-    designacao: Resposta a consulta
-    peso: 2
-    frases: [consultation response, consultation responses, resposta a consulta publica, public consultation responses,
-             respostas a consultas publicas, contributos para consultas publicas, resposta ao questionario,
-             response to the questionnaire, answers to the questionnaire]
-    regex:
-      - '\brespostas?\b(?:\s+\w+){0,4}\s+(?:a|ao|as|aos)?\s*(?:consultas?|questionarios?)\b'
-      - '\bresponses? to (?:the )?(?:\w+ ){0,2}consultations?\b'
-      - '\brepl(?:y|ies) to (?:the )?(?:\w+ ){0,2}consultations?\b'
-  - tipo: position_paper
-    designacao: Documento de posição
-    peso: 2
-    frases: [position paper, position papers]
-    regex: ['\bdocumentos? de posicao\b', '\bposicao (?:da|de|do) (?:anacom|gim|gin)\b']
-  - tipo: comentarios_consolidados
-    designacao: Comentários consolidados
-    peso: 2
-    frases: [comentarios consolidados, consolidated comments]
-    regex: []
-  - tipo: contributo_tecnico
-    designacao: Contributo técnico
-    peso: 2
-    frases: [technical contribution, technical contributions, nota tecnica, notas tecnicas, technical note]
-    regex: ['\bcontributos? tecnicos?\b', '\bpareceres? tecnicos?\b']
   - tipo: parecer
     designacao: Parecer
     peso: 2
     frases: []
     regex: ['\bparecer(?:es)?\b']
-  - tipo: contributo
-    designacao: Contributo
+  - tipo: position_paper
+    designacao: Documento de posição
     peso: 2
-    frases: [input paper, contributos para cig, contributos para a cig]
-    regex: ['\bcontribut(?:o|os|ion|ions)\b', '\bcontribs?\b']
+    frases: [position paper, position papers]
+    regex: ['\bdocumentos? de posicao\b', '\bposicao (?:da|de|do) (?:anacom|gin|equipa)\b']
+  - tipo: contributo_tecnico
+    designacao: Nota ou contributo técnico
+    peso: 2
+    frases: [technical contribution, technical contributions, nota tecnica, notas tecnicas, technical note]
+    regex: ['\bcontributos? tecnicos?\b', '\bpareceres? tecnicos?\b']
   - tipo: observacoes
-    designacao: Observações
+    designacao: Observações e comentários
+    peso: 2
+    frases: [observacoes tecnicas, technical observations, technical comments, comentarios consolidados,
+             consolidated comments, comentarios ao projeto, comentarios a proposta, comments on the draft]
+    regex: ['\b(?:comentarios|observacoes) (?:da|de|do) (?:anacom|gin|dgii gin|equipa)\b']
+  - tipo: contributo
+    designacao: Contributo  # genérico: avaliado depois dos tipos específicos
+    peso: 2
+    frases: [input paper, contributos da equipa, contributo da equipa]
+    regex: ['\bcontribut(?:o|os|ion|ions)\b', '\bcontribs?\b']
+  - tipo: proposta
+    designacao: Proposta ou recomendação
     peso: 1
-    frases: [observacoes]
-    regex: ['\bcomentarios (?:da|de|do) (?:anacom|gim|gin|equipa)\b']
+    frases: [proposta da equipa, propostas da equipa, recomendacoes da equipa]
+    regex: ['\bpropomos\b', '\brecomendamos\b', '\bwe propose\b', '\bwe recommend\b']
+  - tipo: analise
+    designacao: Análise ou estudo
+    peso: 1
+    frases: [analise tecnica, nota de analise, technical analysis, estudo tecnico]
+    regex: []
   - tipo: resposta_institucional
     designacao: Resposta institucional
     peso: 2
     frases: [resposta institucional, respostas institucionais, institutional response, institutional reply]
-    regex: []
-  - tipo: contributo_grupo_trabalho
-    designacao: Contributo para grupo de trabalho
-    peso: 2
-    frases: [working group contribution, input to the working group, contribution to the working group]
-    regex: ['\bcontribut(?:o|os) para (?:o |os )?grupos? de trabalho\b', '\bcontribut(?:o|os) para (?:a |o )?(?:berec|rspg|cept|ecc|ue|ce)\b']
-  - tipo: observacoes_tecnicas
-    designacao: Observações técnicas
-    peso: 2
-    frases: [observacoes tecnicas, technical observations, technical comments, consultation comments,
-             comments on the consultation, comentarios ao projeto, comentarios a proposta]
-    regex: []
-  - tipo: consulta_publica
-    designacao: Relacionado com consulta pública
-    peso: 1
-    frases: [call for evidence, call for input, call for contributions, targeted consultation]
-    regex: ['\bconsultas? publicas?\b', '\bpublic consultations?\b', '\bconsultas? europeias?\b']
+    # resposta a qualquer pedido externo (questionário, inquérito, pedido de informação, call for input, etc.);
+    # nenhum tipo de pedido é privilegiado
+    regex: ['\b(?:resposta|respostas|response|responses|reply) (?:ao|aos|a|as|to the|to) (?:\w+ ){0,3}(?:questionario|questionnaire|inquerito|survey|pedido|request|call for (?:input|evidence)|consulta|consultation)s?\b']
 
-# Sinais estruturais de um contributo autónomo (procurados no texto, sem acentos e em minúsculas).
-# Não dependem da sigla nem do nome do ficheiro. Cada sinal conta uma vez; a soma dos pesos indica
-# a estrutura de contributo. Com soma >= limiares.estrutura_forte, a estrutura vale como contexto forte.
+# Sinais estruturais de um contributo autónomo (no texto, sem acentos e em minúsculas). Nenhum é obrigatório:
+# são indícios que se somam. Com soma >= limiares.estrutura_forte, valem como contexto forte.
 sinais_estruturais:
-  - nome: perguntas e respostas
+  - nome: voz institucional
     peso: 2
-    minimo: 2
-    regex: ['\b(?:pergunta|questao|question|q)\s*n?\.?\s*o?\s*\d+\s*[:.)\-]', '\b(?:resposta|answer)\s*:']
-  - nome: recomendações ou conclusões
-    peso: 1
     minimo: 1
-    regex: ['\b(?:recomendacoes|recommendations|conclusoes|conclusions)\s*:']
+    regex: ['\ba anacom (?:considera|entende|propoe|agradece|sugere|recomenda|defende|salienta|nota)\b',
+            '\b(?:anacom|the portuguese (?:nra|regulator)) (?:considers|welcomes|supports|proposes|believes|notes)\b',
+            '\b(?:response|comments|contribution|position) of (?:anacom|the portuguese (?:nra|regulator))\b']
+  - nome: observações na generalidade ou na especialidade
+    peso: 2
+    minimo: 1
+    regex: ['\bna (?:generalidade|especialidade)\b', '\b(?:general|specific) comments\b']
   - nome: propostas de alteração ou de redação
     peso: 2
     minimo: 1
     regex: ['\bpropostas? de (?:alteracao|redacao)\b', '\bproposed (?:amendments?|wording)\b', '\bproposal\s*:']
-  - nome: observações na generalidade ou na especialidade
-    peso: 2
-    minimo: 1
-    regex: ['\b(?:observacoes|comentarios) na (?:generalidade|especialidade)\b', '\b(?:general|specific) comments\b']
-  - nome: destinatário institucional
+  - nome: recomendações ou conclusões
     peso: 1
     minimo: 1
-    regex: ['(?:^|[\n.])\s*(?:to|para|destinatario|a atencao d[aoe])\s*:\s*(?:the )?(?:berec|rspg|comissao europeia|european commission|ecc|cept)\b', '\bexm[oa]s?\.? senhor']
-  - nome: questionário
+    regex: ['\b(?:recomendacoes|recommendations|conclusoes|conclusions)\s*:']
+  - nome: perguntas e respostas
+    peso: 1
+    minimo: 2
+    regex: ['\b(?:pergunta|questao|question|q)\s*n?\.?\s*o?\s*\d+\s*[:.)\-]', '\b(?:resposta|answer)\s*:']
+  - nome: destinatário formal
     peso: 1
     minimo: 1
-    regex: ['\bquestionarios?\b', '\bquestionnaires?\b']
-  - nome: identificador de processo ou consulta
-    peso: 1
-    minimo: 1
-    regex: ['\bbor\s*\(\d{2}\)\s*\d+', '\bcom\s*\(\d{4}\)\s*\d+', '\bconsulta publica n\.?\s*o?\s*\d', '\b(?:ecc|cept) (?:decision|report|recommendation)\b']
+    regex: ['(?:^|[\n.])\s*(?:to|para|destinatario|a atencao d[aoe])\s*:\s*(?:the )?(?:berec|rspg|comissao europeia|european commission|ecc|cept)\b',
+            '\bexm[oa]s?\.? senhor']
 
-# Documentos que se parecem com contributos mas não o são (atas, agendas, presenças, convocatórias).
-# Aplicadas ao título e ao nome do ficheiro (sem acentos e em minúsculas). Um documento penalizado fica
-# sempre «não confirmado» e nunca é considerado contributo autónomo, mesmo que mencione contributos;
-# pode ser confirmado manualmente se for exceção.
-#   inicio: o título ou o nome do ficheiro COMEÇA por estas expressões (evita penalizar, por exemplo,
-#           «Contributos GIN sobre a Agenda Digital»)
+# Documentos que se parecem com contributos autónomos mas não o são (atas, agendas, presenças, convocatórias).
+# Aplicadas ao título e ao nome do ficheiro (sem acentos e em minúsculas). Um documento penalizado não é
+# classificado como contributo institucional autónomo; os contributos individuais de autores autorizados
+# que contenha (comentários, alterações, texto do autor) continuam visíveis pela regra de autoria.
+#   inicio: o título ou o nome do ficheiro COMEÇA por estas expressões
 #   regex:  expressões penalizadoras em qualquer posição
 penalizacoes:
   inicio: ['^(?:exemplo\s+)?(?:ata|atas|minutes|agenda|convocatoria|ordem de trabalhos|lista (?:de )?presencas|presencas)\b']

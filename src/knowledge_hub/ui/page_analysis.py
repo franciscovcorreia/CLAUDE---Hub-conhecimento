@@ -17,7 +17,7 @@ from .icons import icon
 class AnalysisPage(Page):
     def __init__(self, ctx: AppContext):
         super().__init__(ctx, "Análise de documentos novos",
-                         "Escolha um documento recebido (por exemplo, uma nova consulta pública). Ele é lido apenas "
+                         "Escolha um documento sobre qualquer assunto (por exemplo, um texto recebido ou um rascunho). É lido apenas "
                          "neste computador, não é acrescentado à biblioteca, e são apresentados os contributos "
                          "históricos da equipa sobre os mesmos temas.")
         b = QPushButton(icon("file", "white"), "  Escolher documento…")

@@ -70,7 +70,7 @@ def main(argv=None):
     cfg.settings.backup_before_indexing = True
     conn = db.connect(cfg.db_path)
     lib = Library(conn)
-    for sub in ("Pasta_A_Inovacao", "Pasta_B_Contributos", "Pasta_C_Consultas_Publicas"):
+    for sub in ("Pasta_A_Inovacao", "Pasta_B_Contributos", "Pasta_C_Arquivo_Historico"):
         lib.add_folder(str(root / sub))
     stage("indexação (extração, OCR, conversão de formatos antigos)")
     rep = IndexService(cfg).run()
@@ -90,7 +90,7 @@ def main(argv=None):
     results_to_csv(r1, str(work / "r.csv"))
     stage("análise de documento novo")
     p = work / "novo.docx"
-    p.write_bytes(build_docx(blocks=[("p", ["[EXEMPLO FICTÍCIO] Consulta sobre cabos submarinos e espectro."])]))
+    p.write_bytes(build_docx(blocks=[("p", ["[EXEMPLO FICTÍCIO] Nota sobre cabos submarinos e espectro."])]))
     analyse_new_document(str(p), eng, eng.taxonomy, Classifier(cfg.load_patterns()))
     stage("fim")
     net = [e for e in EVENTS if e["evento"].startswith(("socket", "urllib", "http", "ftplib", "smtplib", "webbrowser"))]

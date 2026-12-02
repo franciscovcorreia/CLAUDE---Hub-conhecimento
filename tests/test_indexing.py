@@ -157,7 +157,7 @@ def test_reaplicar_lista_de_autores(indexed, tmp_path):
 
 def test_confirmar_e_rejeitar_classificacao_manual(indexed):
     conn = indexed["conn"]
-    doc = conn.execute("SELECT id FROM documents WHERE title LIKE 'Contributo CIG%'").fetchone()[0]
+    doc = conn.execute("SELECT id FROM documents WHERE title LIKE 'Contributo DGII-GIN%'").fetchone()[0]
     inst = lambda: conn.execute("SELECT is_institutional FROM documents WHERE id=?", (doc,)).fetchone()[0]  # noqa: E731
     vis = lambda: {r[0] for r in conn.execute("SELECT visibility FROM segments WHERE document_id=? AND kind='corpo'", (doc,))}  # noqa: E731
     assert inst() == 1 and vis() == {"institucional"}

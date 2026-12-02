@@ -80,7 +80,7 @@ class SheetsPage(Page):
             f"<p><b>Sinónimos e conceitos</b></p>{lst(esc('; '.join(c)) for c in s.concepts)}"
             f"<p><b>Temas relacionados:</b> {esc(', '.join(s.related_themes)) or '—'}</p>"
             f"<p><b>Autores autorizados</b></p>{lst(f'{esc(a)} ({n})' for a, n in s.authors)}"
-            f"<p><b>Documentos GIM/GIN/CIG</b></p>{lst(f'{esc(d.filename)} · {esc(d.classification)}' for d in s.institutional)}"
+            f"<p><b>Contributos institucionais GIN</b></p>{lst(f'{esc(d.filename)} · {esc(d.classification)}' for d in s.institutional)}"
             f"<p><b>Documentos associados ({len(s.documents)})</b></p>"
             f"{lst(f'{esc(d.filename)} ({d.count} excerto(s), {esc(fmt_date(d.date)[:10])})' for d in s.documents[:25])}"
             f"<p><b>Referências cruzadas</b></p>{lst(f'{esc(r)} ({n})' for r, n in s.references)}"

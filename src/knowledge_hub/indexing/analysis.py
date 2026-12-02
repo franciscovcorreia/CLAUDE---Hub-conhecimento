@@ -14,7 +14,7 @@ from ..core.models import BODY_KINDS, ExtractedDocument
 from ..core.taxonomy import Taxonomy
 from ..core.text import STOPWORDS, clean_text, detect_language, fold, stem_field, text_hash, word_count
 
-ANALYSIS_VERSION = 2  # 2: sinais estruturais, categorias, explicação, grupos (versão 0.3.0)
+ANALYSIS_VERSION = 3  # 3: nomenclatura GIN/DGII-GIN e proveniência (versão 0.4.0)
 
 VIS_AUTORIZADO = "autorizado"
 VIS_INSTITUCIONAL = "institucional"
@@ -28,7 +28,7 @@ def visibility(kind: str, author_status: str, is_institutional: bool, author_kin
     contributo individual.
 
     Decisão D1 (auditoria 0.3.0): um autor individual CONHECIDO e não autorizado exclui sempre o conteúdo da
-    pesquisa normal, mesmo num documento classificado como GIM/GIN/CIG. Só a autoria verdadeiramente
+    pesquisa normal, mesmo num documento classificado como contributo GIN. Só a autoria verdadeiramente
     desconhecida pode ser apresentada na categoria institucional («autoria individual não identificada»).
     """
     if author_status == AUTORIZADO:
@@ -84,6 +84,7 @@ class DocumentAnalysis:
     classification: Classification
     language: str
     word_count: int
+    provenance: str = ""
     segments: list[SegmentRow] = field(default_factory=list)
     suggestions: dict[str, tuple[str, int, str, str]] = field(default_factory=dict)
 
@@ -157,7 +158,8 @@ class Analyzer:
                 base_relevance=base, relevance=final_relevance(base, m.status, vis), visibility=vis,
                 extra=seg.extra or {}, themes=[(h.theme_id, h.score, h.terms) for h in theme_hits], entities=ents))
         analysis = DocumentAnalysis(doc_match=doc_match, classification=cls, language=language,
-                                    word_count=wc, segments=rows)
+                                    word_count=wc, segments=rows,
+                                    provenance=provenance(doc_match, cls, rows))
         analysis.suggestions = self._suggest(rows, filename)
         return analysis
 
@@ -198,12 +200,62 @@ class Analyzer:
         stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", filename)
         toks = re.split(r"[\s_\-.+]+", stem)
         for k, t in enumerate(toks):
-            if t.upper() in ("GIM", "GIN", "CIG", "DGII"):
+            if t.upper() in ("GIN", "DGII"):
                 window = [x for x in toks[max(0, k - 2):k + 3] if x]
                 phrase = " ".join(window)
                 if len(window) >= 2:
                     out["cls:" + fold(phrase)] = (phrase, 1, "classificacao", filename)
         return out
+
+
+PROV_PRODUZIDO = "Documento produzido pela equipa"
+PROV_INDIVIDUAL = "Contributo individual"
+PROV_COLETIVO = "Contributo coletivo"
+PROV_INSTITUCIONAL = "Contributo institucional (GIN)"
+PROV_GRUPO = "Contributo institucional (DGII-GIN)"
+PROV_POTENCIAL = "Potencialmente relevante"
+PROV_MENCIONA = "Apenas menciona a equipa"
+PROV_SEM = "Sem evidência"
+PROVENANCES = [PROV_PRODUZIDO, PROV_INDIVIDUAL, PROV_COLETIVO, PROV_INSTITUCIONAL, PROV_GRUPO, PROV_POTENCIAL,
+               PROV_MENCIONA, PROV_SEM]
+
+
+def provenance(doc_match: AuthorMatch, cls: Classification, rows) -> str:
+    """Proveniência do documento, separada da classificação por níveis e do filtro de autores.
+
+    Baseia-se apenas em evidência: autoria (metadados, comentários, alterações, remetente), identificação
+    institucional e contexto de contributo. Nunca inventa autoria nem atribui uma identificação de grupo
+    (DGII-GIN) a uma pessoa.
+
+    - contributo institucional: documento classificado como contributo GIN ou DGII-GIN (forte ou provável),
+      ou documento cujo autor é a identificação de grupo DGII-GIN;
+    - documento produzido pela equipa: o autor do documento é um membro autorizado;
+    - contributo coletivo: comentários, alterações ou mensagens de dois ou mais autores autorizados (ou de
+      um autor e do grupo) num documento de terceiros;
+    - contributo individual: contributos de um único autor autorizado num documento de terceiros;
+    - potencialmente relevante: contexto de contributo sem identificação nem autoria da equipa;
+    - apenas menciona a equipa: a sigla surge sem contexto de contributo;
+    - sem evidência: nenhum dos anteriores.
+    """
+    people = {r.match.author_id for r in rows if r.match.status == AUTORIZADO and r.match.kind != "grupo"}
+    group = any(r.match.status == AUTORIZADO and r.match.kind == "grupo" for r in rows)
+    if cls.is_institutional:
+        return PROV_GRUPO if "DGII-GIN" in cls.labels else PROV_INSTITUCIONAL
+    if doc_match.status == AUTORIZADO and doc_match.kind == "grupo":
+        return PROV_GRUPO
+    if doc_match.status == AUTORIZADO:
+        return PROV_PRODUZIDO
+    if len(people) > 1 or (people and group):
+        return PROV_COLETIVO
+    if people:
+        return PROV_INDIVIDUAL
+    if group:
+        return PROV_GRUPO
+    if cls.confidence == "possível":
+        return PROV_POTENCIAL
+    if cls.labels:
+        return PROV_MENCIONA
+    return PROV_SEM
 
 
 def apply_override(cls: Classification, override: str | None) -> None:

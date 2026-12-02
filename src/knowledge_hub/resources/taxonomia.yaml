@@ -3,13 +3,17 @@
 # Cada tema tem conceitos; cada conceito é uma lista de termos equivalentes (PT-PT e inglês),
 # usados como sinónimos na pesquisa. Termos totalmente em maiúsculas (acrónimos) são procurados
 # com distinção de maiúsculas; os restantes sem distinção de maiúsculas nem acentos.
-# Pode ser editada na aplicação (Temas e termos). As alterações aplicam-se após «Reindexar tudo».
+# Pode ser editada na aplicação (Gestão temática). As alterações aplicam-se após «Reindexar tudo».
 #
 # Relações (da mais forte para a mais fraca), usadas pela pesquisa:
 #   equivalência   termos do mesmo conceito (sinónimos, traduções, siglas): usados sempre
 #   proximidade    outros conceitos do mesmo tema: usados quando a pesquisa direta encontra poucos resultados
 #   relação        conceitos dos temas_relacionados: usados só se os anteriores continuarem insuficientes
 # Os resultados obtidos por proximidade ou relação são identificados como «expansão» e justificados.
+#
+# A taxonomia é aberta e evolutiva: organiza e alarga a pesquisa, mas NUNCA a restringe. Documentos sobre temas
+# que não constam desta lista continuam totalmente pesquisáveis por texto livre.
+# Subtemas: indique «tema_pai» com o identificador do tema principal; filtrar por um tema inclui os subtemas.
 temas:
 - id: telecom
   tema: Telecomunicações
@@ -214,7 +218,7 @@ temas:
   - [mercado único digital, digital single market]
   - [Parlamento Europeu, European Parliament]
   - [Conselho da UE, Council of the EU, Conselho da União Europeia, Council of the European Union]
-  temas_relacionados: [consultas]
+  temas_relacionados: []
 - id: inovacao
   tema: Inovação tecnológica
   definicao: Inovação tecnológica, tecnologias emergentes e investigação.
@@ -262,15 +266,4 @@ temas:
   - [Regulamento dos Serviços Digitais, Digital Services Act, DSA]
   - [Regulamento dos Mercados Digitais, Digital Markets Act, DMA]
   - [coordenador dos serviços digitais, digital services coordinator]
-  temas_relacionados: [regulacao_europeia]
-- id: consultas
-  tema: Consultas públicas e contributos
-  definicao: Consultas públicas, pedidos de contributos e respetivas respostas.
-  conceitos:
-  - [consulta pública, consultas públicas, public consultation, public consultations]
-  - [call for evidence, call for input, pedido de contributos]
-  - [resposta à consulta, consultation response, respostas à consulta]
-  - [position paper, documento de posição]
-  - [respostas a consultas públicas, public consultation responses, consultation responses]
-  - [questionário, questionnaire]
   temas_relacionados: [regulacao_europeia]

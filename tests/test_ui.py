@@ -54,6 +54,15 @@ def test_janela_principal_pesquisa_e_detalhe(app, indexed, tmp_path):
     sp.run()
     assert sp.results.count() >= 1
     assert all(sp.results.item(i).data(ROLE).is_institutional for i in range(sp.results.count()))
+    # proveniência: gráfico no painel e filtro na pesquisa
+    assert home.ch_prov.items
+    ctx.search_requested.emit({"text": "", "provenance": "Contributo individual"})
+    app.processEvents()
+    assert sp.f_prov.currentData() == "Contributo individual" and sp.results.count() >= 1
+    assert all(sp.results.item(i).data(ROLE).provenance == "Contributo individual" for i in range(sp.results.count()))
+    sp.results.setCurrentRow(0)
+    app.processEvents()
+    assert "Proveniência do documento" in sp.detail.toPlainText()
     inst = w.pages["institucionais"]
     w.go("institucionais")
     assert inst.table.rowCount() >= 5

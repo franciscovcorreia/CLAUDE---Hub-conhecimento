@@ -6,13 +6,14 @@ Todas as medições abaixo foram executadas e não estimadas. Dados exclusivamen
 
 - **Biblioteca de afinação** (`knowledge_hub.demo.benchmark`, conjunto `afinacao`): 27 documentos fictícios
   (D01 a D23, com versões e e-mails), com:
-  - GIM no nome, GIN só no título, CIG só no texto;
+  - GIN no nome, GIN só no título, DGII-GIN só no texto (na versão 0.4.0 as siglas GIM e CIG dos documentos
+    fictícios foram substituídas por GIN e DGII-GIN, sem outra alteração ao texto);
   - contributos sem qualquer sigla e títulos genéricos («Documento», «doc1», «Documento_final_v3»);
   - respostas a questionários em inglês e documentos extensos antigos (2019);
   - versões do mesmo documento, referências cruzadas (BoR (24) 123) e conversas de correio;
   - autores autorizados, não autorizados e desconhecidos;
-  - armadilhas: lista de presenças com siglas, ata com GIM no cabeçalho, relatório que só menciona uma
-    consulta, contributo GIM sobre outro tema.
+  - armadilhas: lista de presenças com siglas, ata com GIN no cabeçalho, relatório que só menciona uma
+    consulta, contributo GIN sobre outro tema.
 - **Resultados esperados** definidos manualmente (`GROUND_TRUTH`), para 14 pesquisas: documentos relevantes,
   documentos proibidos (autoria não autorizada ou desconhecida) e classificação esperada de cada documento.
 - **Biblioteca de validação** (conjunto `validacao`, 8 documentos e 6 pesquisas): escrita depois da afinação,
@@ -57,7 +58,7 @@ Pesquisas que falhavam na 0.2.0 e passaram a funcionar:
 | Gigabit Infrastructure Act | documento sem autor, GIN só no corpo, não reconhecido como institucional | sinais estruturais (perguntas e respostas, recomendações) |
 | espectro (recall 0,33 → 1,0) | só correspondência literal | expansão do conceito principal do tema |
 
-Falsos positivos restantes («espectro»): D10 (menciona *spectrum sharing*) e D15 (contributo GIM sobre o
+Falsos positivos restantes («espectro»): D10 (menciona *spectrum sharing*) e D15 (contributo GIN sobre o
 metaverso que menciona «espectro adicional»). Ambos contêm o termo; D15 surge abaixo dos documentos centrais
 (teste `test_documento_institucional_nao_sobe_sem_relacao_com_a_pesquisa`).
 

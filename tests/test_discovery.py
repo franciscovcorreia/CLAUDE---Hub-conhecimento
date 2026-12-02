@@ -61,7 +61,7 @@ def test_pesquisa_por_documento_com_termos_em_seccoes_diferentes(bench):
 def test_documento_institucional_nao_sobe_sem_relacao_com_a_pesquisa(bench):
     hits = bench["engine"].search_documents(SearchQuery(text="espectro"))
     names = [h.filename for h in hits]
-    assert names.index("Contributos_GIM_metaverso.docx") > names.index("resposta_questionario.pdf")
+    assert names.index("Contributos_GIN_metaverso.docx") > names.index("resposta_questionario.pdf")
 
 
 def test_relacoes_versao_referencia_conversa(bench):
@@ -93,7 +93,7 @@ def test_classificacao_explicada_com_categorias(bench):
     row = conn.execute("SELECT class_confidence, class_categories FROM documents WHERE id=?", (did("D21"),)).fetchone()
     assert row["class_confidence"] == "possível" and "Contributo autónomo" in json.loads(row["class_categories"])
     row = conn.execute("SELECT class_confidence FROM documents WHERE id=?", (did("D23"),)).fetchone()
-    assert row["class_confidence"] in (None, "não confirmada")  # ata com GIM no cabeçalho
+    assert row["class_confidence"] in (None, "não confirmada")  # ata com GIN no cabeçalho
 
 
 def test_ficha_tematica_so_com_conteudo_visivel(bench, tmp_path):

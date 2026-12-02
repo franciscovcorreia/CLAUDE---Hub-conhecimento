@@ -108,8 +108,10 @@ class InstitutionalPage(Page):
     ]
 
     def __init__(self, ctx: AppContext):
-        super().__init__(ctx, "Contributos institucionais GIM / GIN / CIG",
-                         "Documentos autónomos identificados como contributos GIM, GIN, DGII-GIN ou CIG. A classificação "
+        super().__init__(ctx, "Contributos institucionais GIN",
+                         "Documentos identificados como contributos institucionais da equipa (GIN ou DGII-GIN) e documentos "
+                         "potencialmente relevantes por validar. A identificação nunca é condição para pesquisar um "
+                         "documento: todos os documentos indexados são pesquisáveis. A classificação "
                          "considera o nome do ficheiro, título, cabeçalhos, primeiras páginas, conteúdo e metadados, e "
                          "nunca apenas a sigla isolada. Valide os casos duvidosos com Confirmar ou Rejeitar.")
         self.scope = QComboBox()
@@ -334,6 +336,9 @@ class ThemesPage(Page):
         ll.addWidget(self.tree, 1)
         b_t = QPushButton(icon("plus"), " Novo tema")
         b_t.clicked.connect(self.new_theme)
+        b_s = QPushButton(icon("plus"), " Novo subtema")
+        b_s.setToolTip("Cria um subtema do tema selecionado.")
+        b_s.clicked.connect(self.new_subtheme)
         b_c = QPushButton(icon("plus"), " Novo conceito")
         b_c.clicked.connect(self.new_concept)
         b_e = QPushButton("Editar")
@@ -344,7 +349,7 @@ class ThemesPage(Page):
         b_f = QPushButton("Abrir ficheiro…")
         b_f.setToolTip("taxonomia.yaml na pasta de dados")
         b_f.clicked.connect(lambda: self._open_file("taxonomia.yaml"))
-        ll.addLayout(row_layout(b_t, b_c, b_e, b_r, b_f))
+        ll.addLayout(row_layout(b_t, b_s, b_c, b_e, b_r, b_f))
         split.addWidget(left)
         right = QWidget()
         rl = QVBoxLayout(right)
@@ -378,17 +383,34 @@ class ThemesPage(Page):
         self.refresh()
 
     def refresh(self):
-        expanded = {self.tree.topLevelItem(i).data(0, Qt.UserRole) for i in range(self.tree.topLevelItemCount())
-                    if self.tree.topLevelItem(i).isExpanded()}
+        expanded = set()
+        stack = [self.tree.topLevelItem(i) for i in range(self.tree.topLevelItemCount())]
+        while stack:
+            it = stack.pop()
+            if it.isExpanded():
+                expanded.add(it.data(0, Qt.UserRole))
+            stack.extend(it.child(k) for k in range(it.childCount()))
         self.tree.clear()
-        for t in self._tax()["themes"]:
+        themes = self._tax()["themes"]
+        ids = {t["id"] for t in themes}
+        items = {}
+        for t in themes:
             it = QTreeWidgetItem([f"{t['label']}  ({len(t['concepts'])})"])
             it.setData(0, Qt.UserRole, t["id"])
+            if t.get("definition"):
+                it.setToolTip(0, t["definition"])
             for i, c in enumerate(t["concepts"]):
                 ch = QTreeWidgetItem(it, ["; ".join(c)])
                 ch.setData(0, Qt.UserRole, (t["id"], i))
-            self.tree.addTopLevelItem(it)
-            it.setExpanded(t["id"] in expanded)
+            items[t["id"]] = it
+        for t in themes:
+            parent = t.get("parent")
+            if parent and parent in ids and parent != t["id"]:
+                items[parent].addChild(items[t["id"]])
+            else:
+                self.tree.addTopLevelItem(items[t["id"]])
+        for tid, it in items.items():
+            it.setExpanded(tid in expanded)
         rows = self.ctx.conn.execute(
             "SELECT id, term, count, doc_count, example FROM term_suggestions WHERE status='pendente' AND category=? "
             "AND (doc_count >= 2 OR count >= 5 OR category='classificacao') ORDER BY doc_count DESC, count DESC LIMIT 500",
@@ -417,6 +439,25 @@ class ThemesPage(Page):
         terms, ok = QInputDialog.getText(self, "Novo tema", "Termos equivalentes (separados por ;):", text=name.strip())
         tax["themes"].append({"id": tid, "label": name.strip(),
                               "concepts": [[x.strip() for x in terms.split(";") if x.strip()]] if ok and terms.strip() else []})
+        self._save(tax)
+
+    def new_subtheme(self):
+        tax = self._tax()
+        parent = self._theme_of_selection(tax)
+        if parent is None:
+            warn(self, "Novo subtema", "Selecione primeiro o tema principal.")
+            return
+        name, ok = QInputDialog.getText(self, "Novo subtema", f"Nome do subtema de «{parent['label']}»:")
+        if not ok or not name.strip():
+            return
+        from ..config import _slug
+        tid = _slug(name)
+        while any(t["id"] == tid for t in tax["themes"]):
+            tid += "_"
+        terms, ok = QInputDialog.getText(self, "Novo subtema", "Termos equivalentes (separados por ;):", text=name.strip())
+        tax["themes"].append({"id": tid, "label": name.strip(), "parent": parent["id"], "definition": "",
+                              "related": [], "concepts": [[x.strip() for x in terms.split(";") if x.strip()]]
+                              if ok and terms.strip() else []})
         self._save(tax)
 
     def new_concept(self):
@@ -467,7 +508,12 @@ class ThemesPage(Page):
                 self._save(tax)
         else:
             theme = next(t for t in tax["themes"] if t["id"] == sel)
-            if ask(self, "Remover tema", f"Remover o tema «{theme['label']}» e todos os seus conceitos?"):
+            if ask(self, "Remover tema", f"Remover o tema «{theme['label']}» e todos os seus conceitos?\n"
+                                         "Os subtemas, se existirem, passam para o nível superior. Os documentos "
+                                         "continuam pesquisáveis por texto livre."):
+                for t in tax["themes"]:
+                    if t.get("parent") == sel:
+                        t["parent"] = theme.get("parent", "")
                 tax["themes"] = [t for t in tax["themes"] if t["id"] != sel]
                 self._save(tax)
 

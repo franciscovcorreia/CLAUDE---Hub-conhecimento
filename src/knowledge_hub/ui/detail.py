@@ -130,6 +130,7 @@ def detail_html(ctx: AppContext, r: SearchResult, show_hidden: bool = False) -> 
     from ..core.classify import CONFIDENCE_LABELS
     row("Classificação documental", esc(r.classification) +
         (f" ({esc(CONFIDENCE_LABELS.get(r.class_confidence, r.class_confidence))})" if r.class_confidence else ""))
+    row("Proveniência do documento", esc(r.provenance))
     row("Temas", ", ".join(esc(t[1]) for t in r.themes))
     row("Entidades", ", ".join(esc(e) for e in r.entities))
     row("Relevância temática", f"{esc(r.relevance_label)} ({r.relevance}/100)")

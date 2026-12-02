@@ -5,7 +5,7 @@
 1. Abrir o Knowledge Hub.
 2. No **Painel**, clicar em **+ Adicionar pasta** e escolher uma pasta no explorador do Windows. Repetir para
    cada pasta (por exemplo, `C:\Documentos\Inovacao\5G`, `D:\Trabalho\Contributos\IA`,
-   `C:\Arquivo\Consultas Publicas`). As pastas anteriores mantêm-se.
+   `C:\Arquivo\Historico`). As pastas anteriores mantêm-se.
 3. Confirmar a indexação. O progresso aparece na página Biblioteca; pode continuar a usar a aplicação.
 4. Pesquisar no Painel ou na página Pesquisa.
 
@@ -18,11 +18,11 @@ têm o prefixo `EXEMPLO_`.
 Mostra o **estado geral da biblioteca** (atualizada, indexação incompleta, pastas indisponíveis, erros) e os
 indicadores: documentos identificados, documentos processados, contributos identificados (comentários,
 respostas, alterações, anotações e mensagens de autores autorizados), comentários extraídos (de qualquer autor),
-temas indexados, documentos prioritários GIM/GIN/CIG e última atualização.
+temas indexados, contributos institucionais GIN e última atualização.
 
 Gráficos: **temas com maior número de contributos** e **evolução dos contributos por ano**. Clicar numa barra
 abre a pesquisa com o tema ou o ano correspondente. Clicar no indicador de documentos prioritários abre a página
-Contributos GIM/GIN/CIG.
+Contributos GIN.
 
 ## 3. Pesquisa documental
 
@@ -41,7 +41,7 @@ da gestão temática («centros de dados» encontra também «data centres» e �
 
 Filtros combináveis: tema, autor, documento (nome ou título), tipo de documento, tipo de conteúdo (comentário,
 resposta, texto acrescentado ou eliminado, anotação, nota de célula, mensagem…), classificação, pasta, entidade,
-relevância, intervalo de datas (AAAA-MM-DD ou só o ano) e **Apenas documentos GIM/GIN/CIG**. Ordenação por
+relevância, intervalo de datas (AAAA-MM-DD ou só o ano) e **Apenas contributos institucionais GIN**. Ordenação por
 relevância ou por data.
 
 **Resultados diretos e por expansão.** Quando a pesquisa direta encontra poucos resultados, a aplicação procura
@@ -54,7 +54,7 @@ documentos em que os termos estão em secções diferentes. O resumo indica os r
 **Exportar resultados (CSV)** guarda a lista, só com conteúdo visível.
 
 **O que aparece por defeito**: contributos individuais dos autores autorizados e o texto dos documentos
-institucionais GIM/GIN/DGII-GIN/CIG (correspondência forte ou provável), com a indicação «Autoria individual não
+institucionais GIN/DGII-GIN (correspondência forte ou provável), com a indicação «Autoria individual não
 identificada» quando não há autor autorizado. Conteúdo de outros autores só com a opção **Incluir autoria não
 autorizada ou desconhecida**.
 
@@ -85,21 +85,21 @@ cruzadas e documentos relacionados, com a razão de cada relação.
 | Cancelar | Interrompe depois do ficheiro em curso |
 
 A tabela mostra, por pasta: caminho completo, estado, número de subpastas, documentos, processados, pendentes,
-erros, documentos prioritários GIM/GIN/CIG, formatos encontrados e data da última atualização. Por baixo, os
+erros, contributos institucionais GIN, formatos encontrados e data da última atualização. Por baixo, os
 documentos da pasta selecionada, com estado e mensagem de erro.
 
 Pastas sobrepostas são aceites (cada ficheiro é processado uma vez). Cópias idênticas em locais diferentes são
 detetadas por hash e todas as localizações são preservadas. Ligações simbólicas e junções do Windows não são
 seguidas, salvo indicação em Definições.
 
-## 6. Contributos GIM/GIN/CIG
+## 6. Contributos GIN
 
 Lista os documentos autónomos de contributos por nível de confiança:
 
 | Nível | Significado | Na pesquisa normal |
 |---|---|---|
 | Correspondência forte | Sigla e contexto de contributo nas zonas principais (nome, título, cabeçalho, início) | Sim |
-| Correspondência provável | Sigla com contexto só no texto, ou CIG com contexto forte | Sim (validar) |
+| Correspondência provável | Sigla com contexto só no texto | Sim (validar) |
 | Possível correspondência | Sigla sem contexto em documento extenso, contributo sem sigla, mensagens | Não (validar) |
 | Correspondência não confirmada | Sigla isolada, sem contexto | Não |
 
@@ -109,7 +109,7 @@ classificação automática e mantém-se nas reindexações. **Abrir ficheiro de
 
 ## 7. Analisar documento novo
 
-Escolha um documento recebido (por exemplo, uma nova consulta pública). É lido apenas neste computador e não é
+Escolha um documento sobre qualquer assunto (por exemplo, um texto recebido ou um rascunho). É lido apenas neste computador e não é
 acrescentado à biblioteca. A página mostra temas, entidades, termos característicos e a classificação provável,
 e lista os contributos históricos da equipa relacionados, com o mesmo detalhe da pesquisa. Mostra também os
 documentos relacionados, os comentários de autores autorizados, a comparação, por tema, entre o texto novo e os
@@ -120,7 +120,7 @@ documento depois de confirmar.
 ## 7-A. Fichas temáticas
 
 Para cada tema: definição, sinónimos e conceitos, temas relacionados, contributos históricos, documentos
-associados, documentos GIM/GIN/CIG, autores autorizados, evolução anual, referências cruzadas e últimas
+associados, documentos GIN/DGII-GIN, autores autorizados, evolução anual, referências cruzadas e últimas
 atualizações. **Exportar ficha (HTML)** gera um ficheiro local. A frequência não representa posição
 institucional.
 

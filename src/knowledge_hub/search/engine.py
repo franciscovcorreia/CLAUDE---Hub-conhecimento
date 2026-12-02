@@ -49,6 +49,7 @@ class SearchQuery:
     expand: str = "auto"        # auto (só se os resultados diretos forem insuficientes) | nunca | sempre
     min_documents: int = 5      # abaixo deste número de documentos diretos, a pesquisa é alargada
     audit: bool = True          # registar a estratégia de pesquisa (auditoria local)
+    provenances: list[str] = field(default_factory=list)  # proveniência do documento (ver indexing.analysis)
 
 
 @dataclass
@@ -102,6 +103,7 @@ class SearchResult:
     expansion_reason: str = ""
     categories: list[str] = field(default_factory=list)
     author_kind: str = ""
+    provenance: str = ""
 
 
 @dataclass
@@ -133,6 +135,7 @@ class DocumentHit:
     groups_matched: list[str]
     origin: str = "direto"
     reasons: list[str] = field(default_factory=list)
+    provenance: str = ""
     date: str = ""
     authors: list[str] = field(default_factory=list)
 
@@ -340,8 +343,10 @@ class SearchEngine:
         if not q.include_hidden:
             where.append("s.visibility IN ('autorizado','institucional')")
         if q.themes:
-            where.append(f"s.id IN (SELECT segment_id FROM segment_themes WHERE theme_id IN ({_ph(q.themes)}))")
-            params += q.themes
+            themes = list(dict.fromkeys(d for t in q.themes for d in (self.taxonomy.descendants(t)
+                                                                      if self.taxonomy else [t])))
+            where.append(f"s.id IN (SELECT segment_id FROM segment_themes WHERE theme_id IN ({_ph(themes)}))")
+            params += themes
         if q.authors:
             where.append(f"s.author_id IN ({_ph(q.authors)})")
             params += q.authors
@@ -364,6 +369,9 @@ class SearchEngine:
         if q.entities:
             where.append(f"s.id IN (SELECT segment_id FROM segment_entities WHERE entity IN ({_ph(q.entities)}))")
             params += q.entities
+        if q.provenances:
+            where.append(f"COALESCE(d.provenance, '') IN ({_ph(q.provenances)})")
+            params += q.provenances
         if q.labels:
             where.append(f"d.id IN (SELECT document_id FROM document_labels WHERE label IN ({_ph(q.labels)}))")
             params += q.labels
@@ -379,7 +387,7 @@ class SearchEngine:
 
     _SELECT = ("SELECT s.*, d.title, d.family, d.labels, d.doc_kind, d.class_confidence, d.is_institutional, "
                "d.created_at AS doc_created, d.modified_at AS doc_modified, d.parent_id AS doc_parent_id, "
-               "d.attachment_name, d.meta_author, d.ext, d.class_categories, ")
+               "d.attachment_name, d.meta_author, d.ext, d.class_categories, d.provenance, ")
 
     def _match_rows(self, match: str, where, params, fetch: int):
         sql = (self._SELECT + "bm25(segments_fts, 1.0, 0.6, 0.4, 0.35) AS rank, "
@@ -565,7 +573,7 @@ class SearchEngine:
             class_confidence=b.class_confidence, categories=cats,
             explanation=(row["class_explanation"] or "") if row else "", is_institutional=b.is_institutional,
             sections=list(dict.fromkeys(s.section for s in segs if s.section))[:6], segments=segs[:5],
-            groups_matched=matched, origin=origin, reasons=reasons,
+            groups_matched=matched, origin=origin, reasons=reasons, provenance=b.provenance,
             date=b.comment_date or b.doc_created or b.doc_modified, authors=authors)
 
     # ------------------------------------------------------------------
@@ -667,7 +675,7 @@ class SearchEngine:
                 relevance=r["relevance"] or 0, relevance_label=relevance_level(r["relevance"] or 0),
                 justification=just, matched_terms=matched, extra=extra,
                 categories=json.loads(r["class_categories"] or "[]") if "class_categories" in r.keys() else [],
-                author_kind=akind or ""))
+                author_kind=akind or "", provenance=r["provenance"] or ""))
         if q.sort == "data_recente":
             results.sort(key=lambda x: (x.comment_date or x.doc_created or x.doc_modified or ""), reverse=True)
         elif q.sort == "data_antiga":

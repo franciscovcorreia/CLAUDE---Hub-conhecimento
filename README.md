@@ -4,8 +4,7 @@ Inteligência documental e recuperação de conhecimento institucional, com exec
 
 Aplicação de ambiente de trabalho para Windows que percorre várias pastas, lê documentos Word, PDF, Excel,
 PowerPoint, mensagens de correio e outros formatos, extrai texto, comentários e alterações com o respetivo autor
-e localização, identifica contributos de autores autorizados e documentos institucionais GIM, GIN, DGII-GIN e
-CIG, e permite pesquisar esse conhecimento com citação original e referência rastreável.
+e localização, identifica contributos de autores autorizados e contributos institucionais GIN e DGII-GIN, e permite pesquisar esse conhecimento com citação original e referência rastreável.
 
 ## Confidencialidade
 

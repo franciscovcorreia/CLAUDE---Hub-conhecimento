@@ -1,4 +1,7 @@
-"""Deteção de documentos autónomos de contributos (GIM, GIN, DGII-GIN, CIG).
+"""Identificação de contributos institucionais da equipa de Inovação (GIN e DGII-GIN).
+
+As únicas designações institucionais confirmadas são GIN e DGII-GIN. A classificação não depende do tema
+nem da finalidade do documento e nunca é condição para um documento ser pesquisável.
 
 Os padrões vêm do ficheiro editável priority_document_patterns.yaml. A
 classificação combina evidências de várias zonas do documento, com pesos
@@ -9,8 +12,7 @@ Níveis de confiança:
                   metadados, cabeçalho, primeiras páginas) e contexto de
                   contributo também numa zona forte
   provável        sigla numa zona forte e contexto de contributo só no corpo;
-                  sigla só no corpo com contexto forte; ou CIG (ambíguo) com
-                  contexto forte
+                  sigla só no corpo com contexto forte
   possível        sigla numa zona forte em documento extenso sem contexto;
                   contexto de contributo sem sigla; mensagens de correio
   não confirmada  sigla encontrada sem qualquer contexto de contributo
@@ -45,24 +47,21 @@ ZONE_LABELS = {"ficheiro": "nome do ficheiro", "titulo": "título", "assunto": "
 
 # Designações usadas quando o ficheiro de padrões não as define.
 DOC_KIND_LABELS = {
-    "resposta_consulta": "Resposta a consulta",
-    "position_paper": "Documento de posição",
-    "parecer": "Parecer",
-    "comentarios_consolidados": "Comentários consolidados",
-    "contributo_tecnico": "Contributo técnico",
     "contributo": "Contributo",
-    "observacoes": "Observações",
-    "consulta_publica": "Relacionado com consulta pública",
+    "parecer": "Parecer",
+    "position_paper": "Documento de posição",
+    "contributo_tecnico": "Nota ou contributo técnico",
+    "observacoes": "Observações e comentários",
+    "proposta": "Proposta ou recomendação",
+    "analise": "Análise ou estudo",
+    "resposta_institucional": "Resposta institucional",
 }
 
 _B = r"(?<![A-Za-z0-9])"
 _E = r"(?![A-Za-z0-9])"
 
 
-CATEGORY_OF_KIND = {
-    "resposta_consulta": "Consulta pública", "consulta_publica": "Consulta pública",
-    "parecer": "Parecer", "position_paper": "Documento de posição",
-}
+CATEGORY_OF_KIND = {"parecer": "Parecer", "position_paper": "Documento de posição"}
 
 
 @dataclass
@@ -249,8 +248,6 @@ class Classifier:
         if kind_w:
             ranked = sorted(kind_w.items(), key=lambda kv: -kv[1])
             doc_kind = ranked[0][0]
-            if doc_kind == "consulta_publica" and len(ranked) > 1:
-                doc_kind = ranked[1][0]
         score = sum(group_w.values()) + sum(kind_w.values()) + (2 if word_count >= 800 else 1 if long_doc else 0) \
             - (3 if is_email else 0)
         score += struct_score
@@ -268,7 +265,7 @@ class Classifier:
         cats = [g for g in c.labels if c.confidence != NAO_CONFIRMADA]
         if c.doc_kind in CATEGORY_OF_KIND:
             cats.append(CATEGORY_OF_KIND[c.doc_kind])
-        if c.confidence in (FORTE, PROVAVEL, POSSIVEL) and (strong_ctx or long_doc) and c.doc_kind != "consulta_publica":
+        if c.confidence in (FORTE, PROVAVEL, POSSIVEL) and (strong_ctx or long_doc):
             cats.append("Contributo autónomo")
         if not cats:
             cats.append("Documento relacionado")
@@ -290,7 +287,7 @@ def explain(c: Classification, group_strong: dict, penalised: bool) -> str:
         where = sorted({e["zona"] for e in zones.get("grupo", [])})
         parts.append(f"Sigla {'/'.join(c.labels)} encontrada em: {', '.join(where)}.")
     else:
-        parts.append("Sem sigla GIM/GIN/CIG.")
+        parts.append("Sem identificação GIN/DGII-GIN.")
     ctx = sorted({f"{e['valor']} ({e['zona']})" for e in zones.get("contributo", [])})
     if ctx:
         parts.append("Contexto de contributo: " + "; ".join(ctx[:5]) + ".")

@@ -47,7 +47,7 @@ def indexed(tmp_path_factory, demo_root):
     a, _ = lib.add_folder(str(demo_root / "Pasta_A_Inovacao"))
     lib.add_folder(str(demo_root / "Pasta_A_Inovacao" / "5G"))  # sobreposta
     lib.add_folder(str(demo_root / "Pasta_B_Contributos"))
-    lib.add_folder(str(demo_root / "Pasta_C_Consultas_Publicas"))
+    lib.add_folder(str(demo_root / "Pasta_C_Arquivo_Historico"))
     lib.add_exclusion(a, str(demo_root / "Pasta_A_Inovacao" / "Arquivo_Excluir"))
     report = IndexService(cfg).run()
     engine = SearchEngine(conn, Taxonomy(cfg.load_taxonomy()), {x["id"]: x for x in cfg.load_authors()})

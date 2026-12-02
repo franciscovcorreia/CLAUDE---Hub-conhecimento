@@ -47,6 +47,9 @@ class SearchPage(Page):
         grid.setVerticalSpacing(4)
         self.f_theme, self.f_author, self.f_family, self.f_kind = QComboBox(), QComboBox(), QComboBox(), QComboBox()
         self.f_label, self.f_folder, self.f_entity, self.f_rel = QComboBox(), QComboBox(), QComboBox(), QComboBox()
+        self.f_prov = QComboBox()
+        self.f_prov.setToolTip("Proveniência do documento: produzido pela equipa, contributo individual, coletivo "
+                               "ou institucional, potencialmente relevante, apenas menciona a equipa ou sem evidência.")
         self.f_doc = QLineEdit()
         self.f_doc.setPlaceholderText("Nome ou título do documento")
         self.f_doc.returnPressed.connect(self.run)
@@ -62,7 +65,7 @@ class SearchPage(Page):
         fields = [("Tema", self.f_theme), ("Autor", self.f_author), ("Documento", self.f_doc),
                   ("Tipo de documento", self.f_family), ("Tipo de conteúdo", self.f_kind),
                   ("Classificação", self.f_label), ("Pasta", self.f_folder), ("Entidade", self.f_entity),
-                  ("Relevância", self.f_rel), ("Ordenar por", self.f_sort)]
+                  ("Relevância", self.f_rel), ("Proveniência", self.f_prov), ("Ordenar por", self.f_sort)]
         for i, (lbl, w) in enumerate(fields):
             grid.addWidget(_muted(lbl), (i // 5) * 2, i % 5)
             grid.addWidget(w, (i // 5) * 2 + 1, i % 5)
@@ -73,11 +76,11 @@ class SearchPage(Page):
         row.addWidget(_muted("até"))
         row.addWidget(self.f_to)
         row.addSpacing(16)
-        self.f_inst = QCheckBox("Apenas documentos GIM/GIN/CIG")
+        self.f_inst = QCheckBox("Apenas contributos institucionais GIN")
         self.f_inst.setToolTip("Contributos institucionais identificados (correspondência forte ou provável).")
         self.f_hidden = QCheckBox("Incluir autoria não autorizada ou desconhecida")
         self.f_hidden.setToolTip("Por defeito só são apresentados contributos de autores autorizados e "
-                                 "documentos institucionais GIM/GIN/CIG.")
+                                 "contributos institucionais GIN/DGII-GIN sem autor individual identificado.")
         row.addWidget(self.f_inst)
         row.addSpacing(8)
         row.addWidget(self.f_hidden)
@@ -85,7 +88,7 @@ class SearchPage(Page):
         clear = QPushButton("Limpar filtros")
         clear.clicked.connect(self.clear_filters)
         row.addWidget(clear)
-        grid.addLayout(row, 4, 0, 1, 5)
+        grid.addLayout(row, 6, 0, 1, 5)
         self.root.addLayout(grid)
 
         srow = QHBoxLayout()
@@ -169,10 +172,12 @@ class SearchPage(Page):
         fill(self.f_folder, [(fo.path, fo.id) for fo in self.ctx.library.folders()], "Todas")
         fill(self.f_entity, [(f"{e} ({n})", e) for e, n in f["entities"]], "Todas")
         fill(self.f_rel, [("Alta (≥ 60)", 60), ("Média ou superior (≥ 30)", 30)], "Qualquer")
+        from ..indexing.analysis import PROVENANCES
+        fill(self.f_prov, [(p, p) for p in PROVENANCES], "Qualquer")
 
     def clear_filters(self):
         for c in (self.f_theme, self.f_author, self.f_family, self.f_kind, self.f_label, self.f_folder,
-                  self.f_entity, self.f_rel, self.f_sort):
+                  self.f_entity, self.f_rel, self.f_prov, self.f_sort):
             c.setCurrentIndex(0)
         for w in (self.f_from, self.f_to, self.f_doc):
             w.clear()
@@ -190,6 +195,8 @@ class SearchPage(Page):
             self.f_label.setCurrentIndex(max(0, self.f_label.findData(req["label"])))
         if req.get("document"):
             self.f_doc.setText(req["document"])
+        if req.get("provenance"):
+            self.f_prov.setCurrentIndex(max(0, self.f_prov.findData(req["provenance"])))
         self.run()
 
     def query(self) -> SearchQuery:
@@ -206,7 +213,8 @@ class SearchPage(Page):
                         folder_ids=v(self.f_folder), entities=v(self.f_entity),
                         min_relevance=self.f_rel.currentData() or 0, date_from=self.f_from.text().strip(),
                         date_to=self.f_to.text().strip(), include_hidden=self.f_hidden.isChecked(),
-                        document=self.f_doc.text().strip(), sort=self.f_sort.currentData())
+                        document=self.f_doc.text().strip(), sort=self.f_sort.currentData(),
+                        provenances=v(self.f_prov))
         if self.f_inst.isChecked() and self.f_label.currentData() not in (None, "institucional"):
             q.labels = [self.f_label.currentData()]
             q.require_institutional = True  # combinação: rótulo escolhido e institucional
@@ -290,6 +298,7 @@ class SearchPage(Page):
             b.setEnabled(bool(h.paths) or b is self.b_window)
         from .common import esc
         head = (f"<p><b>{esc(h.filename)}</b>" + (f" · {esc(h.title)}" if h.title else "") + "</p>"
+                + (f"<p><b>Proveniência:</b> {esc(h.provenance)}</p>" if h.provenance else "")
                 + (f"<p><b>Categorias:</b> {esc(', '.join(h.categories))}</p>" if h.categories else "")
                 + (f"<p><b>Classificação:</b> {esc(h.explanation)}</p>" if h.explanation else "")
                 + f"<p><b>Porque aparece:</b> {esc(' '.join(h.reasons))}</p>"
