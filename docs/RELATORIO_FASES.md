@@ -41,7 +41,14 @@ SKIPPED tests/test_library_scanner.py: junções (junctions) só existem no Wind
 | test_security.py | 5 |
 | test_ui.py | 1 |
 
-Resultados no GitHub Actions da versão 0.2.0: ver o fim deste ficheiro.
+Resultados no GitHub Actions (execução 46881124925, commit 33e9708):
+
+| Tarefa | Resultado |
+|---|---|
+| Testes em Windows (Python 3.12) | 127 passed, 3 skipped (2 exigem LibreOffice; 1 de ligações simbólicas, substituído pelo teste de junções, que passou) |
+| Testes em Linux | Sucesso |
+| Executável | Construído; arrancou sem ecrã e criou a base de dados local |
+| Instalador por utilizador e ZIP portátil | Gerados no artefacto «KnowledgeHub-Windows» |
 
 ---
 
