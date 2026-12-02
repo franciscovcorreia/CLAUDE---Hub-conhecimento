@@ -31,6 +31,10 @@ def visibility(kind: str, author_status: str, is_institutional: bool, author_kin
     pesquisa normal, mesmo num documento classificado como contributo GIN. Só a autoria verdadeiramente
     desconhecida pode ser apresentada na categoria institucional («autoria individual não identificada»).
     """
+    if kind == "email_citado":
+        # texto de terceiros citado ou reencaminhado: o autor é apenas o indicado no próprio texto, sem
+        # verificação; nunca é apresentado por defeito como contributo (lote 2 da auditoria 0.3.0)
+        return VIS_OCULTO
     if author_status == AUTORIZADO:
         return VIS_INSTITUCIONAL if author_kind == "grupo" else VIS_AUTORIZADO
     if author_status == NAO_AUTORIZADO:
@@ -116,9 +120,17 @@ class Analyzer:
             filename=filename, title=ex.title, subject=ex.subject, author=ex.author, company=ex.company,
             header_text=ex.header_text, first_text=ex.body_text(limit=8000), full_text=full,
             word_count=wc, family=family)
+        doc_match = self.registry.match(ex.author)
+        if (not cls.labels and cls.confidence == "possível" and doc_match.status == NAO_AUTORIZADO
+                and override is None):
+            # contributo sem sigla, mas o documento tem autor identificado que não pertence à equipa (por
+            # exemplo, carta de um operador com observações ao projeto): não é candidato a contributo da equipa
+            cls.confidence = None
+            cls.categories = [c for c in cls.categories if c != "Contributo autónomo"]
+            cls.explanation = ("Estrutura de contributo, mas o autor do documento está identificado e não pertence "
+                               "à equipa: tratado como documento de terceiros.")
         apply_override(cls, override)
         language = detect_language(full[:20000])
-        doc_match = self.registry.match(ex.author)
         match_cache: dict[str, AuthorMatch] = {}
         rows: list[SegmentRow] = []
         for i, seg in enumerate(ex.segments):
@@ -237,6 +249,7 @@ def provenance(doc_match: AuthorMatch, cls: Classification, rows) -> str:
     - apenas menciona a equipa: a sigla surge sem contexto de contributo;
     - sem evidência: nenhum dos anteriores.
     """
+    rows = [r for r in rows if r.kind != "email_citado"]  # autoria indicada em texto citado não é evidência
     people = {r.match.author_id for r in rows if r.match.status == AUTORIZADO and r.match.kind != "grupo"}
     group = any(r.match.status == AUTORIZADO and r.match.kind == "grupo" for r in rows)
     if cls.is_institutional:

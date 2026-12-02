@@ -35,6 +35,7 @@ ROLE_LABELS = {
     "autor_comentario": "Autor do comentário",
     "autor_alteracao": "Autor da alteração",
     "remetente": "Remetente do e-mail",
+    "autor_citado": "Autor indicado no texto citado (não verificado)",
     "": "Sem autoria identificada",
 }
 

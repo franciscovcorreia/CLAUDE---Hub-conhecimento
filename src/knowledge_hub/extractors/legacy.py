@@ -17,7 +17,6 @@ import shutil
 import struct
 import subprocess
 import sys
-import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -77,7 +76,8 @@ def find_soffice(ctx=None) -> str | None:
 @contextmanager
 def converted(path: str, target_ext: str, ctx=None):
     """Converte localmente para formato OOXML. Devolve (caminho, método) ou (None, motivo)."""
-    tmp = tempfile.mkdtemp(prefix="kh_conv_")
+    from ..tempfiles import make_dir
+    tmp = make_dir("conv_", getattr(ctx, "tmp_dir", "") if ctx is not None else "")
     try:
         result = (None, "sem conversor local disponível (LibreOffice ou Microsoft Office)")
         if ctx is None or getattr(ctx, "legacy_conversion", True):
@@ -107,6 +107,8 @@ def _convert_soffice(soffice: str, path: str, ext: str, outdir: str, block_netwo
             for k in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY"):
                 env[k] = "http://127.0.0.1:9"
             env["NO_PROXY"] = env["no_proxy"] = ""
+        for k in ("TMP", "TEMP", "TMPDIR"):  # temporários do LibreOffice dentro da pasta da conversão
+            env[k] = outdir
         subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=240, check=False,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), env=env)
     except (OSError, subprocess.TimeoutExpired):

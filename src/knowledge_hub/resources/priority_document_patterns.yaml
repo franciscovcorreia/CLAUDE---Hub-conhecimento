@@ -86,7 +86,8 @@ tipos_documentais:
     frases: [resposta institucional, respostas institucionais, institutional response, institutional reply]
     # resposta a qualquer pedido externo (questionário, inquérito, pedido de informação, call for input, etc.);
     # nenhum tipo de pedido é privilegiado
-    regex: ['\b(?:resposta|respostas|response|responses|reply) (?:ao|aos|a|as|to the|to) (?:\w+ ){0,3}(?:questionario|questionnaire|inquerito|survey|pedido|request|call for (?:input|evidence)|consulta|consultation)s?\b']
+    regex: ['\b(?:resposta|respostas|response|responses|reply) (?:ao|aos|a|as|to the|to) (?:\w+ ){0,3}(?:questionario|questionnaire|inquerito|survey|pedido|request|call for (?:input|evidence)|consulta|consultation)s?\b',
+            '\b(?:response|reply|comments|contribution|submission) of (?:anacom|the portuguese (?:nra|regulator)) to\b']
 
 # Sinais estruturais de um contributo autónomo (no texto, sem acentos e em minúsculas). Nenhum é obrigatório:
 # são indícios que se somam. Com soma >= limiares.estrutura_forte, valem como contexto forte.
@@ -96,7 +97,7 @@ sinais_estruturais:
     minimo: 1
     regex: ['\ba anacom (?:considera|entende|propoe|agradece|sugere|recomenda|defende|salienta|nota)\b',
             '\b(?:anacom|the portuguese (?:nra|regulator)) (?:considers|welcomes|supports|proposes|believes|notes)\b',
-            '\b(?:response|comments|contribution|position) of (?:anacom|the portuguese (?:nra|regulator))\b']
+            '\b(?:response|reply|comments|contribution|submission) of (?:anacom|the portuguese (?:nra|regulator))\b']
   - nome: observações na generalidade ou na especialidade
     peso: 2
     minimo: 1

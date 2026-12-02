@@ -636,7 +636,11 @@ class SearchEngine:
             labels = json.loads(r["labels"] or "[]")
             vis = r["visibility"]
             akind = r["author_kind"] if "author_kind" in r.keys() else None
-            if vis == "institucional" and r["author_status"] == "autorizado" and akind == "grupo":
+            if r["kind"] == "email_citado":
+                author_display = (f"{r['author_raw']} (indicado no texto citado; não verificado"
+                                  + ("; não autorizado)" if r["author_status"] == "nao_autorizado" else ")")
+                                  if r["author_raw"] else "Autoria desconhecida (texto citado)")
+            elif vis == "institucional" and r["author_status"] == "autorizado" and akind == "grupo":
                 a = self.authors.get(r["author_id"] or "", {})
                 author_display = f"{a.get('name') or r['author_raw']} (identificação de grupo; autoria individual não identificada)"
             elif vis == "institucional" and r["author_status"] != "autorizado":

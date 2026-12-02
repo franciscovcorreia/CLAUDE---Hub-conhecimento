@@ -1,12 +1,18 @@
 """Relações entre documentos, calculadas localmente a partir do índice.
 
 Tipos (do mais forte para o mais fraco):
-  duplicado            conteúdo praticamente idêntico (ficheiros diferentes)
-  versão               mesmo nome ou título base e conteúdo parcialmente comum
+  duplicado exato      o mesmo conteúdo textual (ficheiros diferentes)
+  duplicado            conteúdo praticamente idêntico
+  versão confirmada    mesmo nome base ou título E parágrafos substanciais em comum
   mesma conversa       mensagens de correio da mesma conversa
+  possível versão      muitos parágrafos em comum sem nome igual, ou nome igual com poucos parágrafos em comum
   referência cruzada   ambos citam o mesmo identificador (ex.: BoR (24) 123) ou um cita o título do outro
   relacionado          temas e entidades comuns e vocabulário característico semelhante
   terminologia comum   apenas vocabulário semelhante (relação fraca)
+  nomes iguais         mesmo nome ou título, mas conteúdo diferente: documentos independentes, nunca versões
+
+O nome do ficheiro, sozinho, nunca torna dois documentos versões um do outro. Parágrafos repetidos em muitos
+documentos (avisos, rodapés, modelos) não contam como conteúdo comum.
 
 Só são devolvidos documentos com conteúdo visível pelas regras de autoria (salvo pedido expresso).
 """
@@ -20,14 +26,21 @@ from dataclasses import dataclass, field
 from ..core.text import STOPWORDS, fold
 
 TYPE_LABELS = {
-    "duplicado": "Duplicado (conteúdo idêntico)",
-    "versao": "Versão do mesmo documento",
+    "duplicado_exato": "Duplicado exato (o mesmo conteúdo)",
+    "duplicado": "Duplicado (conteúdo praticamente idêntico)",
+    "versao": "Versão confirmada (nome e conteúdo em comum)",
     "conversa": "Mesma conversa de correio",
+    "possivel_versao": "Possível versão (por confirmar)",
     "referencia": "Referência cruzada",
     "relacionado": "Documento relacionado",
     "terminologia": "Apenas terminologia comum",
+    "nomes_iguais": "Independentes com nome igual",
 }
-_ORDER = {"duplicado": 0, "versao": 1, "conversa": 2, "referencia": 3, "relacionado": 4, "terminologia": 5}
+_ORDER = {"duplicado_exato": 0, "duplicado": 1, "versao": 2, "conversa": 3, "possivel_versao": 4, "referencia": 5,
+          "relacionado": 6, "terminologia": 7, "nomes_iguais": 8}
+CONFIRMED_OVERLAP = 0.3   # parágrafos em comum para confirmar uma versão com nome ou título igual
+POSSIBLE_OVERLAP = 0.5    # parágrafos em comum para uma possível versão sem nome igual
+MIN_SHARED = 0.1          # abaixo disto, um nome igual indica documentos independentes
 GENERIC_TITLES = {"", "documento", "texto", "nota", "notas", "memo", "rascunho", "seguimento", "relatorio",
                   "documento de trabalho", "apresentacao", "sem titulo", "untitled", "draft"}
 _GENERIC_ENTITIES = {"ANACOM", "Governo"}
@@ -70,6 +83,11 @@ class RelationFinder:
         self.authors = authors or {}
         _ensure_vocab(conn)
         self.n_segments = max(1, conn.execute("SELECT COUNT(*) FROM segments").fetchone()[0])
+        n_docs = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+        limit = max(4, int(n_docs * 0.05))
+        self.boilerplate = {r[0] for r in conn.execute(
+            "SELECT text_hash FROM segments WHERE length(text) >= 40 GROUP BY text_hash "
+            "HAVING COUNT(DISTINCT document_id) > ?", (limit,))}
 
     # ------------------------------------------------------------------
     def _doc(self, did: int) -> dict:
@@ -83,7 +101,13 @@ class RelationFinder:
     def _hashes(self, did: int) -> set[str]:
         return {r[0] for r in self.conn.execute(
             "SELECT text_hash FROM segments WHERE document_id=? AND length(text) >= 40 AND kind IN "
-            "('corpo','titulo','tabela','diapositivo','celula','email_corpo','pagina_ocr')", (did,))}
+            "('corpo','titulo','tabela','diapositivo','celula','email_corpo','pagina_ocr')", (did,))} - self.boilerplate
+
+    def _full_text(self, did: int) -> str:
+        """Impressão do texto integral (todos os parágrafos, por ordem), para os duplicados exatos."""
+        return "|".join(r[0] for r in self.conn.execute(
+            "SELECT text_hash FROM segments WHERE document_id=? AND kind IN "
+            "('corpo','titulo','tabela','diapositivo','celula','email_corpo','pagina_ocr') ORDER BY ordinal", (did,)))
 
     def _refs(self, did: int) -> tuple[set[str], set[str]]:
         refs, ents = set(), set()
@@ -131,6 +155,7 @@ class RelationFinder:
         my_base = _base_name(me.get("attachment_name") or me.get("name") or "")
         my_title = fold(me.get("title") or "")
         cands: dict[int, dict] = {}
+        overlaps: dict[int, float] = {}
 
         def cand(other: int) -> dict | None:
             if other == did or (visible is not None and other not in visible):
@@ -149,25 +174,46 @@ class RelationFinder:
                 theirs = self._hashes(other)
                 overlap = n / max(1, min(len(my_hashes), len(theirs)))
                 ratio = min(len(my_hashes), len(theirs)) / max(1, max(len(my_hashes), len(theirs)))
-                if overlap >= 0.9 and ratio >= 0.9:
+                overlaps[other] = overlap
+                if theirs == my_hashes and self._full_text(other) == self._full_text(did):
+                    c["types"].add("duplicado_exato")
+                    c["reasons"].append("O mesmo conteúdo textual.")
+                elif overlap >= 0.9 and ratio >= 0.9:
                     c["types"].add("duplicado")
                     c["reasons"].append("Conteúdo praticamente idêntico.")
-                elif overlap >= 0.3:
-                    c["types"].add("versao")
+                elif overlap >= POSSIBLE_OVERLAP:
+                    c["types"].add("possivel_versao")
+                    c["reasons"].append(f"{int(overlap * 100)} % dos parágrafos em comum.")
+                elif overlap >= MIN_SHARED:
                     c["reasons"].append(f"{int(overlap * 100)} % dos parágrafos em comum.")
                 c["score"] += overlap
-        # nome ou título base iguais
+        # nome ou título base iguais: só confirmam uma versão se também houver conteúdo comum
+        if my_base in GENERIC_TITLES:
+            my_base = ""
         for r in self.conn.execute(
                 "SELECT d.id, d.title, d.attachment_name, (SELECT name FROM files f WHERE f.document_id=d.id LIMIT 1) n "
                 "FROM documents d WHERE d.id != ?", (did,)):
-            same_base = my_base and _base_name(r["attachment_name"] or r["n"] or "") == my_base
+            same_base = bool(my_base) and _base_name(r["attachment_name"] or r["n"] or "") == my_base
             same_title = my_title not in GENERIC_TITLES and fold(r["title"] or "") == my_title
-            if same_base or same_title:
-                c = cand(r["id"])
-                if c is not None:
-                    c["types"].add("versao")
-                    c["reasons"].append("Mesmo nome base de ficheiro." if same_base else "Mesmo título.")
-                    c["score"] += 0.5
+            if not (same_base or same_title):
+                continue
+            c = cand(r["id"])
+            if c is None:
+                continue
+            why = "Mesmo nome base de ficheiro" if same_base else "Mesmo título"
+            ov = overlaps.get(r["id"], 0.0)
+            if ov >= CONFIRMED_OVERLAP:
+                c["types"].discard("duplicado")  # quase idêntico e com o mesmo nome: versão do documento
+                c["types"].add("versao")
+                c["reasons"].append(f"{why} e conteúdo substancial em comum.")
+                c["score"] += 0.5
+            elif ov >= MIN_SHARED:
+                c["types"].add("possivel_versao")
+                c["reasons"].append(f"{why}, mas pouco conteúdo em comum: confirmar se é versão.")
+                c["score"] += 0.2
+            else:
+                c["types"].add("nomes_iguais")
+                c["reasons"].append(f"{why}, mas conteúdo diferente: documentos independentes, não são versões.")
         # conversa de correio
         if me.get("thread_key"):
             for (other,) in self.conn.execute("SELECT id FROM documents WHERE thread_key=? AND id != ?",

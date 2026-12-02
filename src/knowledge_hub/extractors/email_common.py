@@ -64,6 +64,76 @@ def split_body(text: str) -> tuple[str, str, list[str]]:
     return clean_text("\n\n".join(kept)), clean_text("\n\n".join(q_paras)), removed
 
 
+_FWD = re.compile(r"^\s*-{2,}\s*(forwarded message|mensagem reencaminhada)", re.I)
+_ORIG = re.compile(r"^\s*(-{2,}\s*(original message|mensagem original)|_{8,}\s*$)", re.I)
+_WROTE = re.compile(r"^\s*(?:em|on)\s+(?P<when>.{3,120}?),?\s+(?P<who>[^,]{2,120}?)\s+(?:escreveu|wrote)\s*:\s*$", re.I)
+_HDR = re.compile(r"^\s*\*?(?P<k>de|from|enviada|enviado|sent|data|date|para|to|cc|assunto|subject)\s*:\*?\s*(?P<v>.*)$", re.I)
+
+
+def _who(value: str) -> str:
+    """Nome indicado num cabeçalho citado («Nome <endereço>», «"Nome" <endereço>» ou só o endereço)."""
+    v = value.strip().strip("*").strip()
+    m = re.match(r'^"?([^"<]+?)"?\s*(?:<([^>]+)>|\[mailto:([^\]]+)\])?\s*$', v)
+    if m and m.group(1).strip() and "@" not in m.group(1):
+        return m.group(1).strip()
+    m = re.search(r"[\w.+-]+@[\w.-]+", v)
+    return m.group(0) if m else v
+
+
+def quoted_blocks(quoted: str) -> list[dict]:
+    """Divide o texto citado em blocos, cada um com o autor e a data INDICADOS no próprio texto (cabeçalhos
+    «De:/From:», linhas «Em ..., X escreveu:») e o tipo (citado ou reencaminhado). A indicação não é verificada."""
+    blocks: list[dict] = []
+    cur = {"tipo": "citado", "autor": "", "data": "", "linhas": []}
+    in_header = False
+
+    def push(new_tipo):
+        nonlocal cur
+        if any(ln.strip() for ln in cur["linhas"]) or cur["autor"]:
+            blocks.append(cur)
+        cur = {"tipo": new_tipo, "autor": "", "data": "", "linhas": []}
+
+    for raw in quoted.split("\n"):
+        ln = re.sub(r"^\s*(?:>\s?)+", "", raw)
+        if _FWD.search(ln):
+            push("reencaminhado")
+            in_header = True
+            continue
+        if _ORIG.search(ln):
+            push("citado")
+            in_header = True
+            continue
+        m = _WROTE.match(ln)
+        if m:
+            push("citado")
+            cur["autor"], cur["data"] = _who(m.group("who")), m.group("when").strip()
+            in_header = False
+            continue
+        h = _HDR.match(ln)
+        if h and (in_header or h.group("k").lower() in ("de", "from")):
+            k = h.group("k").lower()
+            if k in ("de", "from"):
+                if any(x.strip() for x in cur["linhas"]):
+                    push(cur["tipo"])
+                cur["autor"] = _who(h.group("v"))
+                in_header = True
+            elif k in ("enviada", "enviado", "sent", "data", "date"):
+                cur["data"] = h.group("v").strip()
+            continue
+        if in_header and not ln.strip():
+            in_header = False
+            continue
+        in_header = False
+        cur["linhas"].append(ln)
+    push("citado")
+    out = []
+    for b in blocks:
+        text = clean_text("\n".join(b["linhas"]))
+        if text:
+            out.append({"tipo": b["tipo"], "autor": b["autor"], "data": b["data"], "texto": text})
+    return out
+
+
 def body_segments(text: str, sender: str, date: str, subject: str) -> tuple[list[Segment], dict]:
     own, quoted, removed = split_body(text)
     segs = []
@@ -74,12 +144,18 @@ def body_segments(text: str, sender: str, date: str, subject: str) -> tuple[list
             segs.append(Segment(kind="email_corpo", text=p, author=sender, author_role="remetente",
                                 date=date, heading=subject, location=f"{loc}; corpo da mensagem"))
     if quoted:
-        q = re.sub(r"^\s*>+ ?", "", quoted, flags=re.M)
-        for p in clean_text(q).split("\n\n"):
-            p = clean_text(p)
-            if len(p) >= 2:
-                segs.append(Segment(kind="email_citado", text=p, heading=subject,
-                                    location=f"{loc}; texto citado de mensagem anterior"))
+        for b in quoted_blocks(quoted):
+            what = "texto reencaminhado" if b["tipo"] == "reencaminhado" else "texto citado de mensagem anterior"
+            who = (f"; autor indicado no texto: {b['autor']} (não verificado)" if b["autor"]
+                   else "; autor original não indicado")
+            for p in b["texto"].split("\n\n"):
+                p = clean_text(p)
+                if len(p) >= 2 and not _GREETING.match(fold(p)):
+                    segs.append(Segment(
+                        kind="email_citado", text=p, heading=subject, author=b["autor"], author_role="autor_citado",
+                        location=f"{loc}; {what}{who}",
+                        extra={"tipo_citacao": b["tipo"], "autor_indicado": b["autor"], "data_indicada": b["data"],
+                               "verificado": False}))
     return segs, {"partes_removidas": sorted(set(removed))}
 
 

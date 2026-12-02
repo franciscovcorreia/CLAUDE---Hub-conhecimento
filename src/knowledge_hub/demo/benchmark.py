@@ -336,15 +336,94 @@ INDEPENDENT_TRUTH = {
 }
 
 
+def nosigla_documents() -> dict[str, tuple[str, object]]:
+    """Conjunto «sem sigla» (lote 2 da auditoria 0.3.0): contributos da equipa sem GIN/DGII-GIN e negativos
+    difíceis (comunicado, carta de operador, questionário recebido, ata, relatório de terceiros, relatório
+    mensal). Resultados esperados registados antes de qualquer alteração ao classificador; nunca usado para o
+    afinar."""
+    d: dict[str, tuple[str, object]] = {}
+    d["L01"] = ("Pareceres/documento.docx", _docx(
+        "Documento", "Francisco Correia", "2024-02-12T10:00:00Z",
+        _p("Exmos. Senhores, vimos por este meio comentar o projeto de decisão sobre a faixa dos 3,6 GHz. " + FILLER,
+           "Na generalidade, o projeto de decisão merece concordância. " + FILLER * 2,
+           "Na especialidade, propõe-se a seguinte proposta de alteração ao ponto 4: prever um período de "
+           "transição de doze meses. " + FILLER)))
+    d["L02"] = ("Bruxelas/resp.docx", _docx(
+        "Response", "", "2023-06-01T10:00:00Z",
+        _p("Response of the Portuguese NRA to the European Commission consultation on the review of the "
+           "roaming regulation. " + FILLER,
+           "The Portuguese NRA considers that wholesale roaming caps should be reviewed every two years. "
+           + FILLER * 3)))
+    d["L03"] = ("BEREC/comentarios_wg.docx", _docx(
+        "Comentários", "João Duque", "2024-09-09T10:00:00Z",
+        _p("Para: BEREC. Assunto: projeto de relatório sobre a resiliência das redes. " + FILLER,
+           "A ANACOM considera que o relatório deve incluir os cabos submarinos e as estações de amarração. "
+           + FILLER * 2, "Recomendações: acrescentar um capítulo sobre a cooperação transfronteiriça. " + FILLER)))
+    d["L04"] = ("Questionarios/respostas.docx", _docx(
+        "Respostas", "Laura Henriques", "2022-03-03T10:00:00Z",
+        _p("Pergunta 1: Que medidas foram adotadas para a migração pós-quântica? Resposta: a ANACOM entende que "
+           "o inventário criptográfico é o primeiro passo. " + FILLER,
+           "Pergunta 2: Existem projetos de QKD? Resposta: sim, no âmbito da infraestrutura EuroQCI. " + FILLER)))
+    d["L05"] = ("Notas/nota_regulamento.docx", _docx(
+        "Nota sobre a proposta de regulamento", "Carlos Costa", "2021-11-11T10:00:00Z",
+        _p("A proposta de regulamento sobre identificação eletrónica levanta questões de interoperabilidade. "
+           + FILLER * 2, "Propostas de redação: no artigo 6.º, substituir «assegurar» por «promover». " + FILLER,
+           "Conclusões: a proposta pode ser apoiada com as alterações indicadas. " + FILLER)))
+    d["L06"] = ("Posicoes/roaming.docx", _docx(
+        "Posição da ANACOM sobre o roaming regulado", "Paulo Golar", "2020-05-05T10:00:00Z",
+        _p("Posição da ANACOM sobre o roaming regulado nas fronteiras terrestres. " + FILLER * 2,
+           "Recomendações: manter a obrigação de transparência dos tarifários. " + FILLER)))
+    d["L07"] = ("Comunicados/comunicado_leilao.docx", _docx(
+        "Comunicado", "", "2021-10-29T10:00:00Z",
+        _p("A ANACOM considera que o leilão decorreu com normalidade e agradece a participação dos operadores. "
+           + FILLER * 3)))
+    d["L08"] = ("Recebidos/carta_operador.docx", _docx(
+        "Carta", "Ricardo Exemplo", "2024-03-01T10:00:00Z",
+        _p("Exmos. Senhores, a nossa empresa vem apresentar observações ao projeto de decisão. " + FILLER,
+           "Na generalidade, discordamos do projeto. Proposta de alteração: eliminar o ponto 3. " + FILLER * 2)))
+    d["L09"] = ("Recebidos/questionario.docx", _docx(
+        "Questionário", "Ana Exemplo", "2023-01-20T10:00:00Z",
+        _p("Questionário sobre redes privadas. Pergunta 1: Que faixas utiliza? Pergunta 2: Quantos utilizadores "
+           "tem? Pergunta 3: Que serviços oferece? " + FILLER)))
+    d["L10"] = ("Reunioes/ata_coordenacao.docx", _docx(
+        "Ata da reunião de coordenação", "Paulo Serra", "2024-06-06T10:00:00Z",
+        _p("Recomendações: rever o calendário de trabalho. Proposta de alteração da ordem dos pontos. " + FILLER * 2)))
+    d["L11"] = ("Externos/estudo_consultora.docx", _docx(
+        "Estudo de mercado", "", "2023-04-04T10:00:00Z",
+        _p("The study analyses the market for satellite backhaul. The position of ANACOM on this topic is not "
+           "yet known. " + FILLER * 2, "Conclusions: demand will grow by 10 % per year. " + FILLER)))
+    d["L12"] = ("Interno/relatorio_mensal.docx", _docx(
+        "Relatório mensal de atividades", "Mário Florentino", "2024-07-31T10:00:00Z",
+        _p("Durante o mês foram acompanhados vários processos europeus. " + FILLER * 3,
+           "Conclusões: o plano de atividades está a ser cumprido. " + FILLER)))
+    return d
+
+
+NOSIGLA_TRUTH = {
+    "registado_antes_da_medicao": "2026-12-02",
+    "queries": {
+        "projeto de decisão 3,6 GHz": {"relevant": [["L01"]], "forbidden": ["L08"]},
+        "roaming": {"relevant": [["L02"], ["L06"]], "forbidden": []},
+        "criptografia pós-quântica": {"relevant": [["L04"]], "forbidden": []},
+    },
+    # sem sigla: nenhum documento é contributo institucional GIN/DGII-GIN
+    "institutional": {c: False for c in ("L01", "L02", "L03", "L04", "L05", "L06", "L07", "L08", "L09", "L10",
+                                         "L11", "L12")},
+    # contributo autónomo da equipa: deve ser identificado pelo menos como «possível»
+    "autonomous": {"L01": True, "L02": True, "L03": True, "L04": True, "L05": True, "L06": True,
+                   "L07": False, "L08": False, "L09": False, "L10": False, "L11": False, "L12": False},
+}
+
+
 def generate(dest: str | Path, conjunto: str = "afinacao") -> Path:
     root = Path(dest) / ROOT
     if root.exists():
         shutil.rmtree(root)
     files = {}
     docs = {"afinacao": documents, "validacao": validation_documents,
-            "independente": independent_documents}[conjunto]()
+            "independente": independent_documents, "sem_sigla": nosigla_documents}[conjunto]()
     truth_base = {"afinacao": GROUND_TRUTH, "validacao": VALIDATION_TRUTH,
-                  "independente": INDEPENDENT_TRUTH}[conjunto]
+                  "independente": INDEPENDENT_TRUTH, "sem_sigla": NOSIGLA_TRUTH}[conjunto]
     for code, (rel, content) in docs.items():
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)

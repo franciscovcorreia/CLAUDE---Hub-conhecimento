@@ -18,10 +18,11 @@ class ExtractContext:
     legacy_conversion: bool = True
     max_cells_per_workbook: int = 300_000
     block_network: bool = True
+    tmp_dir: str = ""   # pasta temporária da aplicação (ver knowledge_hub.tempfiles)
 
     @classmethod
-    def from_settings(cls, s) -> "ExtractContext":
-        return cls(ocr_enabled=s.ocr_enabled, ocr_languages=s.ocr_languages, tessdata_dir=s.tessdata_dir,
+    def from_settings(cls, s, tmp_dir: str = "") -> "ExtractContext":
+        return cls(tmp_dir=str(tmp_dir or ""), ocr_enabled=s.ocr_enabled, ocr_languages=s.ocr_languages, tessdata_dir=s.tessdata_dir,
                    libreoffice_path=s.libreoffice_path, use_office_com=s.use_office_com,
                    legacy_conversion=s.legacy_conversion, max_cells_per_workbook=s.max_cells_per_workbook,
                    block_network=s.block_network)

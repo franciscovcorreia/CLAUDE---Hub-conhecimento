@@ -248,10 +248,13 @@ class ProcessingPage(Page):
         b_check.clicked.connect(self.check)
         b_backup = QPushButton("Criar cópia de segurança")
         b_backup.clicked.connect(self.backup)
+        b_restore = QPushButton("Repor cópia de segurança…")
+        b_restore.setToolTip("Lista e verifica as cópias existentes e repõe a escolhida, guardando antes o estado atual.")
+        b_restore.clicked.connect(self.restore)
         b_reindex = QPushButton("Reindexar tudo")
         b_reindex.setToolTip("Volta a ler e analisar todos os ficheiros (necessário após alterar a taxonomia).")
         b_reindex.clicked.connect(self.reindex)
-        self.root.addLayout(row_layout(b_retry, b_export, b_check, b_backup, b_reindex))
+        self.root.addLayout(row_layout(b_retry, b_export, b_check, b_backup, b_restore, b_reindex))
         split = QSplitter(Qt.Vertical)
         self.runs = make_table(["Início", "Fim", "Tipo", "Estado", "Resumo"])
         split.addWidget(self.runs)
@@ -310,8 +313,14 @@ class ProcessingPage(Page):
             info(self, "Integridade", "A base de dados e o índice de texto estão íntegros.")
 
     def backup(self):
-        p = db.backup(self.ctx.conn, self.ctx.config.backups_dir, self.ctx.config.settings.backups_to_keep)
-        info(self, "Cópia de segurança", f"Cópia criada em:\n{p}")
+        from ..services import backups
+        p = backups.create(self.ctx.config, self.ctx.conn)
+        info(self, "Cópia de segurança", f"Cópia criada em:\n{p}\n\nInclui a base de dados e as configurações "
+                                         "(autores, padrões, taxonomia e definições).")
+
+    def restore(self):
+        from .restore_dialog import RestoreDialog
+        RestoreDialog(self.ctx.config, self.ctx.conn.close, self).exec()
 
     def reindex(self):
         if ask(self, "Reindexar tudo", "Todos os ficheiros serão lidos e analisados de novo. Pode demorar. Continuar?"):

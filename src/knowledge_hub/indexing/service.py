@@ -19,7 +19,6 @@ import logging
 import os
 import shutil
 import sqlite3
-import tempfile
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -107,7 +106,8 @@ class IndexService:
             has_docs = conn.execute("SELECT 1 FROM documents LIMIT 1").fetchone() is not None
             if has_docs and self.config.settings.backup_before_indexing:
                 progress("cópia de segurança", 0, 0, "A criar cópia de segurança da base de dados…")
-                db.backup(conn, self.config.backups_dir, self.config.settings.backups_to_keep)
+                from ..services import backups
+                backups.create(self.config, conn)
             cur = conn.execute("INSERT INTO runs(kind, started_at, status) VALUES (?,?, 'em curso')",
                                ("atualização" if scan else "retoma", now_iso()))
             report.run_id = cur.lastrowid
@@ -172,7 +172,7 @@ class IndexService:
         if not rows:
             return
         analyzer = Analyzer.from_config(self.config)
-        ctx = ExtractContext.from_settings(self.config.settings)
+        ctx = ExtractContext.from_settings(self.config.settings, self.config.tmp_dir)
         workers = self._workers(len(rows))
         executor = cf.ProcessPoolExecutor(max_workers=workers) if workers > 1 else None
         max_bytes = self.config.settings.max_file_mb * 1024 * 1024
@@ -295,7 +295,8 @@ class IndexService:
             self._store_attachments(conn, analyzer, ctx, doc_id, ex, report)
 
     def _store_attachments(self, conn, analyzer, ctx, parent_id: int, ex: ExtractedDocument, report: RunReport):
-        tmpdir = tempfile.mkdtemp(prefix="kh_anexos_", dir=str(self.config.tmp_dir))
+        from ..tempfiles import make_dir
+        tmpdir = make_dir("anexos_", self.config.tmp_dir)
         try:
             for i, (name, data) in enumerate(ex.attachments):
                 ext = os.path.splitext(name)[1].lower()
@@ -398,6 +399,7 @@ def recompute_visibility(conn, document_id: int | None = None) -> None:
     params = (document_id,) if document_id else ()
     conn.execute(f"""
         UPDATE segments SET visibility = CASE
+            WHEN kind='email_citado' THEN 'oculto'
             WHEN author_status='autorizado' AND COALESCE(author_kind,'pessoa')='grupo' THEN 'institucional'
             WHEN author_status='autorizado' THEN 'autorizado'
             WHEN author_status='nao_autorizado' THEN 'oculto'

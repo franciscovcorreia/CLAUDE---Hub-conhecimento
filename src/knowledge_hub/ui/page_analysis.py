@@ -75,7 +75,7 @@ class AnalysisPage(Page):
         try:
             a = analyse_new_document(path, self.ctx.engine, self.ctx.taxonomy,
                                      Classifier(self.ctx.config.load_patterns()),
-                                     ExtractContext.from_settings(self.ctx.config.settings))
+                                     ExtractContext.from_settings(self.ctx.config.settings, self.ctx.config.tmp_dir))
         except ExtractionError as e:
             warn(self, "Análise", f"Não foi possível ler o documento:\n{e}")
             return

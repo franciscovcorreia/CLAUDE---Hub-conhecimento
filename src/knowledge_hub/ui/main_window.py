@@ -1,7 +1,7 @@
 """Janela principal: navegação lateral simples e páginas."""
 from __future__ import annotations
 
-import tempfile
+from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QButtonGroup, QFileDialog, QHBoxLayout, QLabel, QMainWindow, QPushButton,
@@ -131,7 +131,7 @@ class MainWindow(QMainWindow):
         from ..demo.generate import generate
 
         base = QFileDialog.getExistingDirectory(self, "Pasta onde criar a biblioteca de demonstração",
-                                                tempfile.gettempdir())
+                                                str(Path.home()))
         if not base:
             return
         if not ask(self, "Demonstração", "Será criada a pasta EXEMPLO_Biblioteca com ficheiros fictícios e "

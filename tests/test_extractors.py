@@ -118,7 +118,8 @@ def test_eml_corpo_citado_assinatura_anexos(demo_root):
     assert "estações de amarração" in own
     assert "confidencial" not in own and "Tel." not in own  # assinatura e aviso removidos
     assert "Podes preparar" in " ".join(s.text for s in by_kind(d, "email_citado"))
-    assert all(s.author == "" for s in by_kind(d, "email_citado"))
+    # autor INDICADO no cabeçalho citado (não verificado; o texto citado nunca é visível por defeito)
+    assert all(s.author == "Ricardo Exemplo" and s.author_role == "autor_citado" for s in by_kind(d, "email_citado"))
     assert [a[0] for a in d.attachments] == ["EXEMPLO_Nota_Cabos_Submarinos.docx"]
 
 
