@@ -1,0 +1,94 @@
+# Relatório de progresso por fase
+
+Data: 2 de dezembro de 2026. Versão 0.1.0. Desenvolvimento feito com dados fictícios apenas.
+
+## Fase A: estrutura técnica e configuração
+
+Concluída. Pacote Python modular (`src/knowledge_hub`), separado em configuração, núcleo, extração,
+indexação, pesquisa, base de dados e interface. Configuração em JSON locais (definições, autores, taxonomia
+personalizada), registos rotativos sem conteúdo dos documentos, bloqueio de rede no processo.
+
+## Fase B: interface e dashboard
+
+Concluída. Interface PySide6 em PT-PT, com navegação lateral: Início (pesquisa central, indicadores, temas,
+contributos institucionais, ações rápidas), Pesquisa, Biblioteca, Documentos, Contributos institucionais,
+Processamento e erros, Temas e termos, Autores autorizados, Definições. Indexação em segundo plano com
+progresso e cancelamento. Verificada com teste automático sem ecrã e capturas de ecrã.
+Limitação: não testada manualmente num posto Windows.
+
+## Fase C: gestão de múltiplas pastas
+
+Concluída e testada: adicionar, remover, consultar caminhos completos e documentos de cada pasta, excluir e
+voltar a incluir subpastas, atualizar uma pasta ou toda a biblioteca, retomar, pastas sobrepostas sem
+duplicação, pastas indisponíveis sem perda do índice.
+
+## Fase D: leitura recursiva e identificação documental
+
+Concluída e testada: profundidade ilimitada (teste com 40 níveis), ligações simbólicas não seguidas por defeito
+e ciclos evitados quando ativadas, junções do Windows (teste específico em Windows), erros de permissão
+registados sem interromper, ficheiros temporários do Office ignorados, caminhos longos no Windows.
+
+## Fase E: extração de conteúdos e metadados
+
+Concluída para DOCX, DOC, PDF, XLSX, XLS, PPTX, PPT, EML, MSG, ODT, TXT, CSV, HTML e RTF (ver matriz em
+LIMITACOES.md). PST/OST e OCR implementados como componentes opcionais, não testados neste ambiente.
+
+Problemas encontrados e corrigidos durante a fase: confusão entre os atributos `id` e `r:id` nas relações do
+PowerPoint e Excel (comentários não lidos); expressão regular de «parecer» incorreta; cumprimentos isolados
+em e-mails tratados como contributos; «Unknown Author» não reconhecido como autoria desconhecida.
+
+## Fase F: autores autorizados e documentos prioritários
+
+Concluída e testada: normalização de acentos, maiúsculas e espaços, «Apelido, Nome», iniciais só exatas e
+configuradas, nomes genéricos como desconhecidos, lista editável com reaplicação imediata ao índice;
+classificação GIM, GIN, DGII-GIN e CIG separada da autoria, com evidência por zona, candidatos a rever e
+decisões manuais.
+
+## Fase G: base de dados e indexação
+
+Concluída e testada: SQLite com FTS5, indexação incremental (tamanho e data, depois SHA-256), deduplicação com
+preservação de todas as localizações, extração em processos paralelos, retoma após interrupção, cópias de
+segurança com rotação, verificação de integridade, anexos de e-mail indexados como documentos associados.
+
+## Fase H: pesquisa e apresentação dos resultados
+
+Concluída e testada: pesquisa por palavras, frases, OU, exclusões e prefixos; insensível a acentos;
+radicais PT/EN; sinónimos da taxonomia; filtros combinados (tema, autor, data, tipo de documento, tipo de
+conteúdo, pasta, entidade, classificação, relevância); citação, autor e papel, datas, documento, caminho,
+página, secção, diapositivo, folha e célula, contexto, conversa do comentário, justificação; abertura do
+documento e da pasta; agrupamento de citações repetidas.
+
+## Fase I: testes e consolidação
+
+Resultado real da execução local (Linux, Python 3.13, LibreOffice disponível):
+
+```
+98 passed, 1 skipped
+SKIPPED tests/test_library_scanner.py: junções (junctions) só existem no Windows
+```
+
+| Ficheiro | Testes | Âmbito |
+|---|---|---|
+| test_authors.py | 9 | Normalização de nomes, variantes, iniciais, nomes genéricos, não autorizados, lista editável |
+| test_classify.py | 23 | Variantes GIM/GIN/DGII-GIN/CIG, zonas, ambiguidade do CIG, tipos documentais, e-mails |
+| test_extractors.py | 16 | Comentários e respostas Word, controlo de alterações, PDF, Excel, PowerPoint, EML, MSG, formatos antigos, proteção XXE |
+| test_library_scanner.py | 15 | Várias pastas, adição e remoção, recursividade, sobreposição, exclusões, ligações, permissões, caminhos |
+| test_indexing.py | 13 | Deduplicação, incremental, remoção, retoma, erros, limites, integridade, cópias, anexos, autores, decisões manuais |
+| test_search.py | 19 | Sinónimos, acentos, radicais, sintaxe, autoria oculta, institucionais, rastreabilidade, filtros |
+| test_security.py | 3 | Ausência de módulos de rede, bloqueio de ligações externas |
+| test_ui.py | 1 | Construção das páginas, pesquisa, detalhe e cópia de citação |
+
+Execução no GitHub Actions (Windows e Linux, Python 3.12, sem LibreOffice): ver secção seguinte.
+
+## Resultados no GitHub Actions
+
+(preenchido após a execução; ver o fim deste ficheiro)
+
+## Próximos passos recomendados
+
+1. Validar num posto Windows da ANACOM com uma amostra de documentos reais, sem os partilhar com serviços
+   externos: verificar comentários, alterações, datas e classificação GIM/GIN/CIG.
+2. Aprovar variantes de designação e termos sugeridos, e afinar a lista de nomes genéricos e de autores.
+3. Testar a conversão de .doc/.ppt com o Microsoft Office (COM) e o OCR com o Tesseract.
+4. Decidir sobre PST/OST (libpff ou exportação para .msg).
+5. Avaliar a pesquisa semântica local (ARQUITETURA.md, secção 9).
