@@ -17,10 +17,13 @@ _original_connect_ex = socket.socket.connect_ex
 _original_create_connection = socket.create_connection
 _original_getaddrinfo = socket.getaddrinfo
 _installed = False
+BLOCKED: list[str] = []  # tentativas bloqueadas neste processo (apenas o destino; usado pelo autoteste)
 
 
 class NetworkBlocked(OSError):
-    pass
+    def __init__(self, msg: str):
+        BLOCKED.append(msg)
+        super().__init__(msg)
 
 
 def _is_local(host) -> bool:

@@ -1,7 +1,7 @@
 ; Instalador Windows (Inno Setup 6). Instalação por utilizador, sem privilégios de administrador.
 #define AppVersion GetEnv("KH_VERSION")
 #if AppVersion == ""
-  #define AppVersion "0.3.0"
+  #define AppVersion "0.4.0"
 #endif
 
 [Setup]
@@ -12,6 +12,8 @@ AppPublisher=Equipa de Inovação
 DefaultDirName={localappdata}\Programs\KnowledgeHub
 DefaultGroupName=Knowledge Hub
 PrivilegesRequired=lowest
+CloseApplications=yes
+UsePreviousAppDir=yes
 OutputDir=..\dist
 OutputBaseFilename=KnowledgeHub-Instalador-{#AppVersion}
 Compression=lzma2
@@ -34,3 +36,8 @@ Name: "desktopicon"; Description: "Criar atalho no ambiente de trabalho"; Flags:
 
 [Run]
 Filename: "{app}\KnowledgeHub.exe"; Description: "Iniciar o Knowledge Hub"; Flags: nowait postinstall skipifsilent
+
+; Os dados do utilizador (base de dados, configurações, cópias de segurança) ficam em %LOCALAPPDATA%\KnowledgeHub
+; e NÃO são removidos na desinstalação nem na atualização. Só a pasta do programa é removida.
+[UninstallDelete]
+Type: dirifempty; Name: "{app}"

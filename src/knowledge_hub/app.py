@@ -34,6 +34,15 @@ def _offer_restore(config, reason: str) -> bool:
 
 def main(argv=None) -> int:
     multiprocessing.freeze_support()
+    args = sys.argv[1:] if argv is None else list(argv)[1:]
+    if "--autoteste" in args:  # sem interface gráfica; ver knowledge_hub.selftest
+        from . import selftest
+        return selftest.main(args)
+    if "--versao" in args:
+        from . import __version__
+        if sys.stdout is not None:
+            print(__version__)
+        return 0
     from . import security
     from .config import Config
 

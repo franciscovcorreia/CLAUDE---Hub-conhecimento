@@ -58,6 +58,15 @@ jobs:
           Stop-Process -Id $p.Id -Force
           if (-not (Test-Path "$env:KNOWLEDGE_HUB_HOME\knowledge_hub.sqlite3")) { Write-Error "Base de dados não criada"; exit 1 }
           Write-Host "Executável arrancou e criou a base de dados local."
+      - name: Autoteste do executável (dados fictícios, sem rede)
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $r = "$env:RUNNER_TEMP\autoteste_exe.json"
+          $p = Start-Process -FilePath dist\KnowledgeHub\KnowledgeHub.exe -ArgumentList "--autoteste","--relatorio",$r -Wait -PassThru
+          Get-Content $r -Encoding utf8
+          if ($p.ExitCode -ne 0) { Write-Error "Autoteste reprovado (código $($p.ExitCode))"; exit 1 }
       - name: Construir instalador (Inno Setup)
         shell: pwsh
         run: |
@@ -68,7 +77,7 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item docs\INSTALACAO.md dist\KnowledgeHub\LEIA-ME_INSTALACAO.md
-          Compress-Archive -Path dist\KnowledgeHub -DestinationPath dist\KnowledgeHub-Portatil-0.3.0.zip -Force
+          Compress-Archive -Path dist\KnowledgeHub -DestinationPath dist\KnowledgeHub-Portatil-$((Get-Content src\knowledge_hub\__init__.py) -replace '.*"(.*)".*','$1').zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: KnowledgeHub-Windows
@@ -76,3 +85,153 @@ jobs:
             dist/KnowledgeHub-Instalador-*.exe
             dist/KnowledgeHub-Portatil-*.zip
           retention-days: 30
+
+  # Lote 3: instalação por utilizador, atualização, desinstalação, utilizador sem privilégios e versão portátil.
+  instalacao-windows:
+    needs: executavel-windows
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: KnowledgeHub-Windows
+          path: artefactos
+      - name: Instalação silenciosa por utilizador (sem administrador)
+        shell: pwsh
+        run: |
+          $inst = (Get-ChildItem artefactos\KnowledgeHub-Instalador-*.exe)[0].FullName
+          $p = Start-Process $inst -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/LOG=$env:RUNNER_TEMP\instalacao.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "Instalador terminou com código $($p.ExitCode)"; exit 1 }
+          $exe = "$env:LOCALAPPDATA\Programs\KnowledgeHub\KnowledgeHub.exe"
+          if (-not (Test-Path $exe)) { Write-Error "Executável não instalado em $exe"; exit 1 }
+          $hkcu = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Where-Object { $_.PSChildName -like "*6C1C3C62*" }
+          $hklm = Get-ChildItem "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall" -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like "*6C1C3C62*" }
+          if (-not $hkcu) { Write-Error "Registo de desinstalação não encontrado em HKCU"; exit 1 }
+          if ($hklm) { Write-Error "Instalação registada em HKLM (exigiria administrador)"; exit 1 }
+          Write-Host "Instalado em $exe; registo apenas em HKCU (instalação por utilizador)."
+      - name: Autoteste da versão instalada
+        shell: pwsh
+        run: |
+          $r = "$env:RUNNER_TEMP\autoteste_instalado.json"
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\KnowledgeHub\KnowledgeHub.exe" -ArgumentList "--autoteste","--relatorio",$r -Wait -PassThru
+          Get-Content $r -Encoding utf8
+          if ($p.ExitCode -ne 0) { Write-Error "Autoteste reprovado"; exit 1 }
+      - name: Primeira utilização cria os dados do utilizador
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:LOCALAPPDATA\Programs\KnowledgeHub\KnowledgeHub.exe" -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { Write-Error "A aplicação terminou prematuramente"; exit 1 }
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 2
+          $db = "$env:LOCALAPPDATA\KnowledgeHub\knowledge_hub.sqlite3"
+          if (-not (Test-Path $db)) { Write-Error "Base de dados do utilizador não criada"; exit 1 }
+          "marca-de-preservacao" | Out-File "$env:LOCALAPPDATA\KnowledgeHub\config\marca_teste.txt"
+          (Get-FileHash $db).Hash | Out-File "$env:RUNNER_TEMP\hash_db.txt"
+      - name: Atualização (reinstalação por cima) preserva os dados
+        shell: pwsh
+        run: |
+          $inst = (Get-ChildItem artefactos\KnowledgeHub-Instalador-*.exe)[0].FullName
+          $p = Start-Process $inst -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "Atualização falhou"; exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\KnowledgeHub\config\marca_teste.txt")) { Write-Error "Configurações perdidas na atualização"; exit 1 }
+          $h = (Get-FileHash "$env:LOCALAPPDATA\KnowledgeHub\knowledge_hub.sqlite3").Hash
+          if ($h -ne (Get-Content "$env:RUNNER_TEMP\hash_db.txt").Trim()) { Write-Error "Base de dados alterada pela atualização"; exit 1 }
+          Write-Host "Atualização concluída; base de dados e configurações preservadas."
+      - name: Desinstalação remove o programa e preserva os dados
+        shell: pwsh
+        run: |
+          $un = "$env:LOCALAPPDATA\Programs\KnowledgeHub\unins000.exe"
+          $p = Start-Process $un -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          Start-Sleep -Seconds 5
+          if (Test-Path "$env:LOCALAPPDATA\Programs\KnowledgeHub\KnowledgeHub.exe") { Write-Error "Programa não removido"; exit 1 }
+          if (-not (Test-Path "$env:LOCALAPPDATA\KnowledgeHub\knowledge_hub.sqlite3")) { Write-Error "Dados do utilizador removidos"; exit 1 }
+          $hkcu = Get-ChildItem "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall" | Where-Object { $_.PSChildName -like "*6C1C3C62*" }
+          if ($hkcu) { Write-Error "Registo de desinstalação não removido"; exit 1 }
+          Write-Host "Desinstalação concluída; dados do utilizador preservados em %LOCALAPPDATA%\KnowledgeHub."
+      - name: Versão portátil numa pasta com espaços e acentos
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP\Pasta Portátil ç teste"
+          $zip = (Get-ChildItem artefactos\KnowledgeHub-Portatil-*.zip)[0].FullName
+          Expand-Archive $zip -DestinationPath $dest -Force
+          $exe = "$dest\KnowledgeHub\KnowledgeHub.exe"
+          New-Item -ItemType Directory "$dest\KnowledgeHub\dados" -Force | Out-Null
+          $r = "$env:RUNNER_TEMP\autoteste_portatil.json"
+          $p = Start-Process $exe -ArgumentList "--autoteste","--relatorio",$r -Wait -PassThru
+          Get-Content $r -Encoding utf8
+          if ($p.ExitCode -ne 0) { Write-Error "Autoteste portátil reprovado"; exit 1 }
+          $j = Get-Content $r -Encoding utf8 | ConvertFrom-Json
+          if (-not $j.modo_portatil) { Write-Error "Modo portátil não detetado"; exit 1 }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 20
+          Stop-Process -Id $p.Id -Force
+          if (-not (Test-Path "$dest\KnowledgeHub\dados\knowledge_hub.sqlite3")) { Write-Error "Dados portáteis não criados na pasta dados"; exit 1 }
+          Write-Host "Versão portátil: dados criados em $dest\KnowledgeHub\dados."
+      - name: Utilizador local sem privilégios de administrador
+        id: padrao
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $pw = "Kh!" + [guid]::NewGuid().ToString("N").Substring(0, 16)
+          net user khpadrao $pw /add | Out-Null
+          $cred = New-Object System.Management.Automation.PSCredential("khpadrao", (ConvertTo-SecureString $pw -AsPlainText -Force))
+          $isAdmin = (net localgroup Administrators) -match "khpadrao"
+          if ($isAdmin) { Write-Error "O utilizador de teste é administrador"; exit 1 }
+          $pub = "C:\kh_publico"
+          New-Item -ItemType Directory $pub -Force | Out-Null
+          Copy-Item (Get-ChildItem artefactos\KnowledgeHub-Instalador-*.exe)[0].FullName "$pub\instalador.exe"
+          icacls $pub /grant "khpadrao:(OI)(CI)M" | Out-Null
+          $p = Start-Process "$pub\instalador.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Credential $cred -LoadUserProfile -WorkingDirectory $pub -Wait -PassThru
+          Write-Host "Instalador (utilizador padrão): código $($p.ExitCode)"
+          $exe = "C:\Users\khpadrao\AppData\Local\Programs\KnowledgeHub\KnowledgeHub.exe"
+          if (-not (Test-Path $exe)) { Write-Error "Não instalado no perfil do utilizador padrão"; exit 1 }
+          $p = Start-Process $exe -ArgumentList "--autoteste","--relatorio","$pub\autoteste_padrao.json" -Credential $cred -LoadUserProfile -WorkingDirectory $pub -Wait -PassThru
+          Get-Content "$pub\autoteste_padrao.json" -Encoding utf8
+          Copy-Item "$pub\autoteste_padrao.json" "$env:RUNNER_TEMP\autoteste_padrao.json"
+          if ($p.ExitCode -ne 0) { Write-Error "Autoteste do utilizador padrão reprovado"; exit 1 }
+      - name: Resumo
+        if: always()
+        shell: pwsh
+        run: |
+          "Utilizador sem privilégios: ${{ steps.padrao.outcome }}" | Out-File "$env:RUNNER_TEMP\resumo_instalacao.txt"
+          Get-Content "$env:RUNNER_TEMP\resumo_instalacao.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Relatorios-Instalacao-Windows
+          path: |
+            ${{ runner.temp }}/autoteste_*.json
+            ${{ runner.temp }}/instalacao.log
+            ${{ runner.temp }}/resumo_instalacao.txt
+          retention-days: 30
+
+  # Formatos antigos (LibreOffice) e OCR (Tesseract) no Windows, com dados fictícios.
+  formatos-windows:
+    needs: testes
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar LibreOffice e Tesseract
+        shell: pwsh
+        run: |
+          choco install libreoffice-fresh tesseract -y --no-progress
+          $td = "C:\Program Files\Tesseract-OCR\tessdata"
+          if (-not (Test-Path "$td\por.traineddata")) {
+            Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata_fast/raw/main/por.traineddata" -OutFile "$td\por.traineddata"
+          }
+          Get-ChildItem $td
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Testes de extração com LibreOffice e OCR
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -v -rs tests/test_extractors.py tests/test_lote2_temporarios.py tests/test_autoteste.py
