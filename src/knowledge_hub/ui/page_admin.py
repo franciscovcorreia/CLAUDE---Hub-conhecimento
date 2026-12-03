@@ -18,9 +18,15 @@ from ..extractors import ocr
 from ..extractors.legacy import find_soffice
 from ..indexing.service import reapply_authors, set_classification_override
 from ..storage import db
+from ..services.sync_folders import warning_for_data, warning_for_export
 from .common import AppContext, Page, ask, esc, fill_table, info, make_table, row_layout, selected_data, warn
 from .icons import icon
 from .osutils import open_path, reveal_in_folder
+
+
+def _sync_note(path: str) -> str:
+    w = warning_for_export(path)
+    return f"\n\nAtenção: {w}" if w else ""
 
 STATUS_PT = {"pendente": "Pendente", "indexado": "Indexado", "erro": "Erro", "ignorado": "Ignorado",
              "em_falta": "Em falta"}
@@ -300,7 +306,7 @@ class ProcessingPage(Page):
             w.writerow(["Data", "Fase", "Mensagem", "Caminho"])
             for e in self.ctx.conn.execute("SELECT created_at, stage, message, path FROM errors ORDER BY id"):
                 w.writerow(list(e))
-        info(self, "Exportar", f"Erros exportados para:\n{path}")
+        info(self, "Exportar", f"Erros exportados para:\n{path}" + _sync_note(path))
 
     def check(self):
         problems = db.integrity_report(self.ctx.conn)
@@ -692,6 +698,12 @@ class SettingsPage(Page):
         h.addWidget(self.data_dir, 1)
         h.addWidget(b_data)
         form.addRow("Pasta de dados local:", h)
+        sync = warning_for_data(ctx.config.home)
+        if sync:
+            w = QLabel(sync)
+            w.setWordWrap(True)
+            w.setStyleSheet("color:#8A4B00;")
+            form.addRow("", w)
         self.follow = QCheckBox("Seguir ligações simbólicas e junções do Windows (pode criar ciclos; desligado por defeito)")
         self.follow.setChecked(s.follow_links)
         form.addRow("Pastas:", self.follow)

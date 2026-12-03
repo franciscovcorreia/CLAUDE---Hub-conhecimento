@@ -7,6 +7,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QListWidget, QProgressBar, QPushButton,
                                QSplitter, QVBoxLayout, QWidget)
 
+from ..services.sync_folders import warning_for_library
 from .common import AppContext, Page, ask, fill_table, info, make_table, selected_data, warn
 from .icons import icon
 from .workers import IndexWorker
@@ -130,6 +131,9 @@ class LibraryPage(Page):
             return
         if warnings:
             info(self, "Pastas sobrepostas", "\n".join(warnings))
+        sync = warning_for_library(path)
+        if sync:
+            warn(self, "Pasta sincronizada", sync)
         self.refresh()
         self.ctx.data_changed.emit()
         if ask_index and ask(self, "Indexar", f"Pasta adicionada:\n{path}\n\nPretende indexá-la agora?"):

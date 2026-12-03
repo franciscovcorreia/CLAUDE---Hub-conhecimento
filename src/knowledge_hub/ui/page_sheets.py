@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (QComboBox, QFileDialog, QHBoxLayout, QLabel, QLis
 
 from ..services.theme_sheet import build_theme_sheet, sheet_to_html
 from .charts import BarChart
+from ..services.sync_folders import warning_for_export
 from .common import AppContext, Page, esc, fmt_date, info
 from .detail import ROLE, DetailDialog, ResultDelegate
 
@@ -101,4 +102,5 @@ class SheetsPage(Page):
         if path:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(sheet_to_html(self.sheet))
-            info(self, "Ficha temática", f"Ficha exportada para:\n{path}")
+            w = warning_for_export(path)
+            info(self, "Ficha temática", f"Ficha exportada para:\n{path}" + (f"\n\nAtenção: {w}" if w else ""))

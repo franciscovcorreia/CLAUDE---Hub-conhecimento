@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout
 
+from ..services.sync_folders import warning_for_data
 from .charts import BarChart
 from .common import AppContext, Card, Page, fmt_date
 from .icons import icon
@@ -132,7 +133,9 @@ class HomePage(Page):
                            "(ver Processamento e erros)."), "#8A4B00"
         else:
             text, color = f"Biblioteca atualizada: {len(folders)} pasta(s), {fmt(done)} documento(s) indexado(s).", "#2E6B30"
-        self.state.setText(f"<b>Estado geral:</b> <span style='color:{color}'>{text}</span>")
+        sync = warning_for_data(self.ctx.config.home)
+        self.state.setText(f"<b>Estado geral:</b> <span style='color:{color}'>{text}</span>"
+                           + (f"<br><span style='color:#8A4B00'>{sync}</span>" if sync else ""))
 
         rows = c.execute(
             f"SELECT st.theme_id, COUNT(*) n FROM segment_themes st JOIN segments s ON s.id=st.segment_id "

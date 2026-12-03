@@ -197,6 +197,10 @@ def run(report_path: str | None = None, keep: bool = False, workers: int = 2) ->
         check("LibreOffice (formatos antigos .doc, .xls, .ppt)", bool(soffice), soffice or "não encontrado",
               mandatory=False)
         check("Tesseract (OCR de digitalizações)", bool(ocr.tessdata_dir()), ocr.status(), mandatory=False)
+        from .services.sync_folders import detect
+        svc = detect(default_home())
+        check("Pasta de dados fora de pastas sincronizadas", not svc,
+              f"{default_home()} parece estar sincronizada ({svc})" if svc else str(default_home()), mandatory=False)
         net = [e for e in _NET if "AF_UNIX" not in e["detalhe"] and not _local(e["detalhe"])]
         blocked = list(security.BLOCKED[blocked_before:])
         check("Sem comunicações de rede", not net and not blocked,

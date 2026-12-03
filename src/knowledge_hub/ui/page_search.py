@@ -308,6 +308,7 @@ class SearchPage(Page):
 
     def export_csv(self):
         from PySide6.QtWidgets import QFileDialog
+        from ..services.sync_folders import warning_for_export
         from ..services.theme_sheet import results_to_csv
         path, _ = QFileDialog.getSaveFileName(self, "Exportar resultados", "resultados_knowledge_hub.csv", "CSV (*.csv)")
         if path:
@@ -317,7 +318,8 @@ class SearchPage(Page):
             info(self, "Exportar", f"{n} resultado(s) exportado(s) para:\n{path}\n\nAs exportações só incluem "
                                    "contributos de autores autorizados e documentos institucionais"
                                    + (f" ({total - n} resultado(s) de autoria não autorizada ou desconhecida "
-                                      "não foram exportados)." if total > n else "."))
+                                      "não foram exportados)." if total > n else ".")
+                                   + (f"\n\nAtenção: {w}" if (w := warning_for_export(path)) else ""))
 
     def open_detail_window(self):
         if self.current is not None:
