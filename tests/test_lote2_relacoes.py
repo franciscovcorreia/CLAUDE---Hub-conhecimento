@@ -47,3 +47,17 @@ def test_tipos_de_relacao(config, conn, tmp_path):
     assert rel[d["e/copia.txt"]].type == "duplicado_exato"
     assert all(d[f"outros/doc_{i}.docx"] not in rel or rel[d[f"outros/doc_{i}.docx"]].type == "terminologia"
                for i in range(6))
+
+
+def test_titulo_comum_nao_e_citacao(config, conn, tmp_path):
+    """Um ficheiro de texto cujo «título» é um cabeçalho comum a muitos documentos não é citado por todos."""
+    root = tmp_path / "R"
+    root.mkdir()
+    cab = "Cabeçalho interno da equipa de trabalho"
+    (root / "anonimo.txt").write_text(cab + "\n\nA radioastronomia precisa de zonas de proteção.", "utf-8")
+    for i in range(7):
+        _docx(root / f"d/doc_{i}.docx", f"Documento {i}", [cab, f"Texto independente número {i}. " + FILLER])
+    _docx(root / "cita/nota.docx", "Nota", ["Ver o documento «" + cab + "» e as zonas de proteção."])
+    rf, by = _rels(config, conn, root)
+    tipos = [r.type for r in rf.related(by["anonimo.txt"])]
+    assert tipos.count("referencia") == 0

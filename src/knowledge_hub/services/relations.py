@@ -85,6 +85,7 @@ class RelationFinder:
         self.n_segments = max(1, conn.execute("SELECT COUNT(*) FROM segments").fetchone()[0])
         n_docs = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
         limit = max(4, int(n_docs * 0.05))
+        self.common_limit = limit  # acima disto, um texto comum a muitos documentos não é uma citação
         self.boilerplate = {r[0] for r in conn.execute(
             "SELECT text_hash FROM segments WHERE length(text) >= 40 GROUP BY text_hash "
             "HAVING COUNT(DISTINCT document_id) > ?", (limit,))}
@@ -236,10 +237,13 @@ class RelationFinder:
                     c["score"] += 0.7
         if my_title not in GENERIC_TITLES and len(my_title) >= 15:
             try:
-                for (other,) in self.conn.execute(
-                        "SELECT DISTINCT s.document_id FROM segments_fts JOIN segments s ON s.id=segments_fts.rowid "
-                        "WHERE segments_fts MATCH ? AND s.document_id != ?",
-                        ('"' + " ".join(re.findall(r"\w+", my_title)) + '"', did)):
+                citing = [r[0] for r in self.conn.execute(
+                    "SELECT DISTINCT s.document_id FROM segments_fts JOIN segments s ON s.id=segments_fts.rowid "
+                    "WHERE segments_fts MATCH ? AND s.document_id != ?",
+                    ('"' + " ".join(re.findall(r"\w+", my_title)) + '"', did))]
+                if len(citing) > self.common_limit:
+                    citing = []  # título que é um cabeçalho ou aviso comum a muitos documentos, não uma citação
+                for other in citing:
                     c = cand(other)
                     if c is not None:
                         c["types"].add("referencia")
