@@ -173,12 +173,14 @@ jobs:
       - name: Utilizador local sem privilégios de administrador
         id: padrao
         continue-on-error: true
-        shell: pwsh
+        shell: powershell
         run: |
           $pw = "Kh!" + [guid]::NewGuid().ToString("N").Substring(0, 16)
-          net user khpadrao $pw /add | Out-Null
-          $cred = New-Object System.Management.Automation.PSCredential("khpadrao", (ConvertTo-SecureString $pw -AsPlainText -Force))
-          $isAdmin = (net localgroup Administrators) -match "khpadrao"
+          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser -Name khpadrao -Password $sec -PasswordNeverExpires -AccountNeverExpires | Out-Null
+          Add-LocalGroupMember -Group ((Get-LocalGroup -SID "S-1-5-32-545").Name) -Member khpadrao
+          $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\khpadrao", $sec)
+          $isAdmin = (Get-LocalGroupMember -SID "S-1-5-32-544" | Where-Object { $_.Name -like "*\khpadrao" })
           if ($isAdmin) { Write-Error "O utilizador de teste é administrador"; exit 1 }
           $pub = "C:\kh_publico"
           New-Item -ItemType Directory $pub -Force | Out-Null
