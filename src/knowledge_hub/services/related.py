@@ -24,7 +24,11 @@ from ..search.engine import SearchEngine, SearchQuery, SearchResult
 _EXTRA_STOP = set("""ainda assim cada como desde deste desta disso dessa esse essas esses estao foram mesmo onde outras
 outros pode podem sendo seja sejam sera serao sobre tambem tendo toda todas todos uma umas uns entre ate apos
 would could their there these those other which about after before being where while should shall exemplo
-ficticio dados demonstracao""".split())
+ficticio dados demonstracao
+proposta propostas nota notas referencia referencias documento documentos texto textos versao versoes pagina
+paginas anexo anexos seccao seccoes assunto assuntos questao questoes relativa relativo respeito ambito forma
+parte partes presente necessidade atraves comentario comentarios contributo contributos rascunho
+document documents draft version section annex""".split())  # vocabulário genérico de documentos
 
 
 @dataclass

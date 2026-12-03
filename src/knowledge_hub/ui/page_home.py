@@ -153,7 +153,11 @@ class HomePage(Page):
         self.ch_years.set_data([(r[0], r[1], r[0]) for r in years[-12:]])
         prov = c.execute("SELECT provenance, COUNT(*) FROM documents WHERE COALESCE(provenance,'')!='' "
                          "GROUP BY provenance ORDER BY COUNT(*) DESC").fetchall()
-        self.ch_prov.set_data([(r[0], r[1], r[0]) for r in prov])
+        short = {"Documento produzido pela equipa": "Produzido pela equipa",
+                 "Contributo institucional (GIN)": "Institucional GIN",
+                 "Contributo institucional (DGII-GIN)": "Institucional DGII-GIN",
+                 "Apenas menciona a equipa": "Só menciona a equipa"}
+        self.ch_prov.set_data([(short.get(r[0], r[0]), r[1], r[0]) for r in prov])
         unthemed = one(f"SELECT COUNT(*) FROM segments s WHERE s.visibility!='oculto' AND s.kind IN {CONTRIB_KINDS_SQL} "
                        "AND NOT EXISTS (SELECT 1 FROM segment_themes st WHERE st.segment_id=s.id)")
         self.unthemed.setText(

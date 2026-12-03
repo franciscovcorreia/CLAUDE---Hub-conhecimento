@@ -340,7 +340,9 @@ class ThemesPage(Page):
         super().__init__(ctx, "Gestão temática",
                          "Temas, conceitos e sinónimos em português e inglês. Cada linha de um tema é um conceito com "
                          "termos equivalentes, usados como sinónimos na pesquisa. Os termos sugeridos a partir dos "
-                         "documentos só são usados depois de aprovados. Após alterar, use «Reindexar tudo».")
+                         "documentos só são usados depois de aprovados. Após alterar, use «Reindexar tudo». A taxonomia "
+                         "é aberta e serve para alargar e organizar a pesquisa: documentos sobre temas não "
+                         "configurados continuam pesquisáveis por texto livre.")
         split = QSplitter(Qt.Horizontal)
         left = QWidget()
         ll = QVBoxLayout(left)

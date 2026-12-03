@@ -260,9 +260,11 @@ class SearchPage(Page):
         self.b_export.setEnabled(bool(res))
         self.docs.clear()
         try:
-            hits = self.ctx.engine.search_documents(SearchQuery(**{**q.__dict__, "audit": False})) if q.text.strip() else []
+            hits = self.ctx.engine.search_documents(SearchQuery(**{**q.__dict__, "audit": False})) if q.text.strip() or res else []
         except QueryParseError:
             hits = []
+        if getattr(q, "require_institutional", False):
+            hits = [h for h in hits if h.is_institutional]
         for h in hits:
             cat = ", ".join(h.categories) or h.classification
             head = ("[expansão] " if h.origin != "direto" else "") + (h.filename or h.title)
