@@ -35,7 +35,9 @@ scripts\instalar.bat
 scripts\executar.bat
 ```
 
-Na aplicação: Início, «Criar biblioteca de demonstração (dados fictícios)», ou Biblioteca, «Adicionar pasta».
+Na aplicação: Biblioteca › «Biblioteca de demonstração…» (dados fictícios) ou «Adicionar pasta».
+Primeira utilização: [docs/PRIMEIRA_UTILIZACAO.md](docs/PRIMEIRA_UTILIZACAO.md). Autoteste sem interface:
+`KnowledgeHub.exe --autoteste --relatorio autoteste.json`.
 
 ## Executável e instalador
 
@@ -48,11 +50,15 @@ Os ficheiros ficam disponíveis como artefacto «KnowledgeHub-Windows» de cada 
 
 | Documento | Conteúdo |
 |---|---|
-| [docs/INSTALACAO.md](docs/INSTALACAO.md) | Instalação, execução, componentes opcionais (OCR, LibreOffice) |
+| [docs/PRIMEIRA_UTILIZACAO.md](docs/PRIMEIRA_UTILIZACAO.md) | Primeira utilização passo a passo e checklist de validação local |
+| [docs/INSTALACAO.md](docs/INSTALACAO.md) | Instalação, atualização, remoção, políticas do posto, proteção da base de dados |
 | [docs/MANUAL.md](docs/MANUAL.md) | Manual de utilização |
 | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Documentação técnica e decisões de arquitetura |
 | [docs/LIMITACOES.md](docs/LIMITACOES.md) | Limitações conhecidas e matriz de suporte de formatos |
+| [docs/AVALIACAO_PESQUISA.md](docs/AVALIACAO_PESQUISA.md) | Avaliação da pesquisa e validação final da 0.4.0 |
 | [docs/RELATORIO_FASES.md](docs/RELATORIO_FASES.md) | Progresso, resultados dos testes e trabalho futuro |
+| [docs/AUDITORIA_0.4.0.md](docs/AUDITORIA_0.4.0.md) | Relatório final da versão 0.4.0 e estado de aprovação |
+| [docs/AUDITORIA_0.3.0.md](docs/AUDITORIA_0.3.0.md) | Auditoria da versão 0.3.0 |
 
 ## Testes
 

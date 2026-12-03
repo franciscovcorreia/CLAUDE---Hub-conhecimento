@@ -87,5 +87,5 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 28. **Cópias de segurança**: ficam no mesmo disco que a base de dados. Protegem contra corrupção e erros de
     utilização, não contra a perda do disco ou do computador.
 29. **Utilizador sem privilégios**: a instalação e o autoteste com uma conta local sem privilégios de
-    administrador são tentados no GitHub Actions, mas o resultado depende da configuração do executor e não
-    substitui o teste num posto da ANACOM.
+    administrador passam no GitHub Actions (Windows Server 2025), o que não substitui o teste num posto da
+    ANACOM, com as políticas de grupo, o antivírus e as restrições de execução da organização.

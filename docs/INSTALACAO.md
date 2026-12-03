@@ -47,8 +47,9 @@ manter.
 Testes automáticos no Windows do GitHub (job `instalacao-windows`, a cada envio): instalação silenciosa por
 utilizador, registo apenas em `HKCU`, autoteste da versão instalada, primeiro arranque, reinstalação por cima
 com verificação do hash da base de dados, desinstalação com preservação dos dados, versão portátil numa pasta
-com espaços e acentos. O teste com uma conta local sem privilégios é executado no mesmo job, mas a sua falha não
-bloqueia a execução, porque depende da configuração do ambiente do GitHub (ver relatório de auditoria).
+com espaços e acentos, e instalação e autoteste com uma conta local criada só no grupo «Utilizadores» (sem
+privilégios de administrador; o relatório do autoteste indica `"administrador": false`). Este último passo não
+bloqueia a execução se falhar, porque depende da configuração do executor do GitHub.
 
 ## Validar num posto de trabalho
 

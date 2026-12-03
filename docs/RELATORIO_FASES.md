@@ -1,5 +1,30 @@
 # Relatório de progresso por fase
 
+## Versão 0.4.0 (auditoria da 0.3.0 e consolidação para os primeiros testes locais)
+
+Preservação: a 0.3.0 original é o commit `3f2f620` (etiqueta local `v0.3.0`); a 0.2.0 está no ramo
+`referencia/v0.2.0` (publicado) e na etiqueta local `v0.2.0`. As etiquetas não chegam ao GitHub porque o envio de
+etiquetas é cortado pelo intermediário de rede desta sessão; a criação pela API do GitHub não foi autorizada
+pelo ambiente. Nenhum commit anterior foi reescrito.
+
+| Tema | Alterações | Commits |
+|---|---|---|
+| Auditoria | Relatório da 0.3.0 e instrumentos (rede, desempenho, avaliação) | `16809c3` |
+| Lote 1 | Autoria (autor conhecido e não autorizado nunca aparece como desconhecido), exportações só com conteúdo visível, histórico de pesquisas desativado por defeito, classificação, correio, dependências | `1ffcf52` |
+| Nomenclatura | Apenas GIN e DGII-GIN; GIM e CIG removidos, com migração da base de dados (esquema 4) e das configurações; consultas públicas deixam de ser categoria privilegiada; proveniência; taxonomia aberta com subtemas | `4ecf743` |
+| Lote 2: comentários Word | Âncoras com vários parágrafos, respostas a respostas, conversa completa por nível | `fab387b` |
+| Lote 2: restantes | Correio citado e reencaminhado (autor indicado, não verificado, oculto); tipos de relação (duplicado exato, versão confirmada, possível versão, independentes com nomes iguais, terminologia comum); pasta de temporários controlada; reposição guiada de cópias; contributos institucionais sem sigla | `761fd24` |
+| Lote 3 | Autoteste (`--autoteste`), versão 0.4.0, testes de instalação, atualização, desinstalação e versão portátil no Windows; formatos antigos e OCR no Windows | `9090302`, `2b9732c` |
+| Validação final | Conjunto pré-registado `final` | `1b8e632` |
+| Confidencialidade | Aviso de pastas sincronizadas (OneDrive, SharePoint, Dropbox, Google Drive) | `705135d` |
+| Interface | Separador Documentos com filtros sem texto, rótulos de proveniência, taxonomia aberta, termos característicos, botão da biblioteca de demonstração | `efb2730`, `e0c30e9` |
+| Relações | Título comum a muitos documentos deixa de contar como citação | `461c9df` |
+| Testes | OCR real com o Tesseract; proveniência coletiva | `2a199e2` |
+| Documentação | Manual, instalação, cifragem, pastas sincronizadas, validação final, limitações, primeira utilização, auditoria | `15c3bf1` e seguintes |
+
+Métricas: ver AVALIACAO_PESQUISA.md, secção 4. Testes: 203 passaram e 1 foi ignorado (Linux, a omissão é o teste
+específico do Windows). Relatório final: AUDITORIA_0.4.0.md.
+
 ## Versão 0.3.0 (Prompt 03: descoberta documental avançada)
 
 Preservação: etiqueta `v0.2.0` e ramo `referencia/v0.2.0` criados antes de qualquer alteração (árvore limpa e
