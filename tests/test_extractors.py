@@ -215,3 +215,24 @@ def test_excel_formulas_registadas(tmp_path):
     assert b2.text == "Faixa 26 GHz para 5G"
     assert b2.extra["formula"].startswith("=CONCATENATE") and "fórmula" in b2.location
     assert any("fórmula" in n for n in d.notes)
+
+
+def _has_tesseract() -> bool:
+    from knowledge_hub.extractors import ocr
+    return ocr.tessdata_dir() is not None
+
+
+@pytest.mark.skipif(not _has_tesseract(), reason="Tesseract OCR não instalado")
+def test_pdf_digitalizado_com_ocr_local(demo_root):
+    """OCR real com o Tesseract instalado localmente, sobre uma digitalização fictícia."""
+    from pathlib import Path as _P
+
+    from knowledge_hub.extractors import ocr
+    langs = "por+eng" if (_P(ocr.tessdata_dir()) / "por.traineddata").exists() else "eng"
+    p = demo_root / "Pasta_C_Arquivo_Historico/Digitalizados/EXEMPLO_Digitalizado_Sem_Texto.pdf"
+    d = extract_file(str(p), ".pdf", ExtractContext(ocr_enabled=True, ocr_languages=langs))
+    ocr_segs = [s for s in d.segments if s.kind == "pagina_ocr"]
+    assert ocr_segs, d.notes
+    texto = " ".join(s.text for s in ocr_segs).lower()
+    assert "digitalizado" in texto and "computa" in texto
+    assert all("OCR local" in s.location for s in ocr_segs)

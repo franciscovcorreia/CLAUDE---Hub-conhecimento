@@ -148,3 +148,28 @@ def test_contributos_autorizados_em_atas_continuam_visiveis(config, conn, tmp_pa
     assert row[0] == 0 and row[1] == "Contributo individual"
     res = _engine(config, conn).search(SearchQuery(text="EuroQCI"))
     assert any(r.author_display == "Laura Henriques" and r.visibility == "autorizado" for r in res)
+
+
+def test_contributo_coletivo_e_individual(config, conn, tmp_path):
+    """Comentários de dois autores autorizados num documento de terceiros: contributo coletivo; de um só:
+    contributo individual."""
+    root = tmp_path / "R"
+    root.mkdir()
+
+    def doc(name, comments):
+        (root / name).write_bytes(build_docx(
+            core={"title": "Estudo externo", "creator": "Ricardo Exemplo"},
+            blocks=[("p", ["[EXEMPLO FICTÍCIO] ", ("c", "1", "A portabilidade"), " e ",
+                           ("c", "2", "a numeração"), " são analisadas. " + FILLER])],
+            comments=comments))
+    c1 = {"id": "1", "author": "Laura Henriques", "initials": "LH", "date": "2024-01-01T10:00:00Z",
+          "text": "Propõe-se rever os prazos da portabilidade."}
+    c2 = {"id": "2", "author": "Paulo Golar", "initials": "PG", "date": "2024-01-02T10:00:00Z",
+          "text": "Acrescentar a capacidade do plano de numeração."}
+    doc("coletivo.docx", [c1, c2])
+    doc("individual.docx", [c1])
+    _index(config, conn, root)
+    prov = {r[0]: r[1] for r in conn.execute(
+        "SELECT f.name, d.provenance FROM documents d JOIN files f ON f.document_id=d.id")}
+    assert prov["coletivo.docx"] == "Contributo coletivo"
+    assert prov["individual.docx"] == "Contributo individual"
