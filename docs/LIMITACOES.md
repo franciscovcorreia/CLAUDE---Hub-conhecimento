@@ -30,10 +30,13 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 3. **PST/OST**: depende do componente opcional libpff (`pypff`), sem pacote Windows oficial e não testado.
    Os ficheiros OST podem estar cifrados ou ligados ao perfil do Outlook. Alternativa testada: exportar as
    mensagens relevantes para `.msg` (arrastar do Outlook para uma pasta) ou `.eml`.
-4. **Conversão via Microsoft Office (COM)**: implementada mas não testada neste ambiente de desenvolvimento
-   (Linux). Recomenda-se validar num posto ANACOM. O LibreOffice foi testado.
-5. **OCR**: requer o Tesseract instalado localmente; não foi possível testar com Tesseract neste ambiente.
-   A qualidade depende da digitalização.
+4. **Conversão via Microsoft Office (COM)**: implementada mas não testada (os executores Windows do GitHub não
+   têm o Microsoft Office). Recomenda-se validar num posto ANACOM. A conversão com o LibreOffice é testada no
+   Windows do GitHub (job `formatos-windows`).
+5. **OCR**: requer o Tesseract instalado localmente. O teste `test_pdf_digitalizado_com_ocr_local` executa o OCR
+   real (português e inglês) sobre uma digitalização fictícia, no ambiente de desenvolvimento e no Windows do
+   GitHub (job `formatos-windows`). A qualidade com digitalizações reais depende
+   da digitalização e não foi medida.
 6. **Ficheiros protegidos por palavra-passe ou com IRM/rotulagem de sensibilidade cifrada**: não são lidos e
    ficam registados como erro.
 7. **RTF**: comentários RTF não são extraídos individualmente (o documento fica marcado como parcial).
@@ -42,14 +45,16 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
 10. **Assinaturas de e-mail**: a remoção é heurística (delimitador `--`, fórmulas de despedida, avisos de
     confidencialidade conhecidos). Assinaturas atípicas podem ficar no texto.
 11. **Classificação GIN/DGII-GIN**: baseada em regras e evidências, sem compreensão semântica. Deve ser afinada
-    com documentos reais (aprovação de variantes na página Temas e termos e decisões manuais). As únicas
+    com documentos reais (aprovação de variantes na página Gestão temática e decisões manuais). As únicas
     designações reconhecidas são GIN e DGII-GIN; uma identificação de grupo nunca é atribuída a uma pessoa.
 12. **Iniciais**: só são reconhecidas as configuradas. Para Mário Florentino, Laura Henriques e Margarida
     Mendonça não foram configuradas iniciais, por não constarem da especificação.
 13. **Novos termos da taxonomia** aplicam-se após «Reindexar tudo».
 14. **Executável**: não assinado digitalmente; pode ser bloqueado por AppLocker/WDAC mesmo sem exigir
-    administrador (ver INSTALACAO.md). Construído e verificado (arranque e criação da base de dados) no
-    GitHub Actions em Windows; a experiência de utilização não foi testada manualmente num posto Windows.
+    administrador (ver INSTALACAO.md). No GitHub Actions em Windows são testados o arranque, o autoteste, a
+    instalação por utilizador, a atualização, a desinstalação e a versão portátil. A interface gráfica não foi
+    usada manualmente num posto Windows, e o comportamento com AppLocker, WDAC, antivírus e BitLocker da
+    ANACOM só pode ser verificado num posto da ANACOM.
 15. **Escala**: testado com a biblioteca de demonstração. Para dezenas de milhares de documentos o SQLite FTS5
     é adequado, mas a primeira indexação pode demorar horas, sobretudo com OCR e conversões.
 16. **Fórmulas do Excel**: é indexado o valor calculado guardado no ficheiro; um livro gravado por um programa
@@ -67,3 +72,20 @@ Estado verificado com ficheiros fictícios de demonstração e testes automátic
     segundos por documento.
 22. **Sinais estruturais**: um documento real com estrutura de perguntas e respostas pode não ser um contributo
     (por exemplo, um questionário recebido). Fica como «possível correspondência» para validação.
+23. **Correio citado e reencaminhado**: a separação do texto citado usa os marcadores habituais do Outlook, do
+    Gmail e do Thunderbird, em português e inglês. Formatos de citação atípicos podem ficar no texto da mensagem
+    nova e ser atribuídos ao remetente. O autor indicado no texto citado nunca é verificado.
+24. **Contributos coletivos**: identificados quando há contributos de mais de um autor autorizado no mesmo
+    documento. Não distingue um trabalho conjunto de comentários independentes de duas pessoas.
+25. **Relação «Apenas terminologia comum»**: baseada em termos característicos; em bibliotecas com muito texto
+    comum pode ligar documentos pouco relacionados. É apresentada como a relação mais fraca.
+26. **Pastas sincronizadas**: a deteção usa as variáveis de ambiente do OneDrive e os nomes habituais das
+    pastas; não identifica unidades de rede mapeadas nem todos os clientes de sincronização.
+27. **Cifragem**: a base de dados, as cópias de segurança e os temporários não têm cifragem própria; dependem do
+    BitLocker ou de outra cifragem do disco, que não protege os dados com a sessão Windows desbloqueada (ver
+    INSTALACAO.md, «Proteção da base de dados»).
+28. **Cópias de segurança**: ficam no mesmo disco que a base de dados. Protegem contra corrupção e erros de
+    utilização, não contra a perda do disco ou do computador.
+29. **Utilizador sem privilégios**: a instalação e o autoteste com uma conta local sem privilégios de
+    administrador são tentados no GitHub Actions, mas o resultado depende da configuração do executor e não
+    substitui o teste num posto da ANACOM.
