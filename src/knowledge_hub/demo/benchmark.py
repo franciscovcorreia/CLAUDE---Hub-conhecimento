@@ -415,15 +415,86 @@ NOSIGLA_TRUTH = {
 }
 
 
+def final_documents() -> dict[str, tuple[str, object]]:
+    """Conjunto de VALIDAÇÃO FINAL da versão 0.4.0, registado antes de qualquer medição e nunca usado para
+    afinar: temas não configurados na taxonomia, contributos curtos e longos, contributos dentro de documentos
+    de terceiros (comentário e alteração registada), correio eletrónico e temas históricos."""
+    d: dict[str, tuple[str, object]] = {}
+    d["F01"] = ("Numeracao/portabilidade_2016.docx", _docx(
+        "Nota", "Francisco Correia", "2016-04-04T10:00:00Z",
+        _p("A portabilidade de números deve concluir-se num dia útil, sem interrupção do serviço. " + FILLER * 3,
+           "Propõe-se rever as compensações por atraso na portabilidade. " + FILLER * 2)))
+    d["F02"] = ("Recebidos/estudo_numeracao.docx", _docx(
+        "Estudo sobre numeração", "Ana Exemplo", "2017-05-05T10:00:00Z",
+        [("p", ["O plano de numeração tem capacidade suficiente. ", ("c", "1", "Os prazos atuais"),
+                " são adequados. " + FILLER])],
+        comments=[{"id": "1", "author": "João Duque", "initials": "JD", "date": "2017-05-06T10:00:00Z",
+                   "text": "Discordo: a portabilidade dos números móveis continua a demorar demasiado."}]))
+    d["F03"] = ("Recebidos/posicao_operador_portabilidade.docx", _docx(
+        "Posição sobre portabilidade", "Ricardo Exemplo", "2017-06-06T10:00:00Z",
+        _p("A portabilidade de números impõe custos excessivos aos operadores. " + FILLER * 2)))
+    d["F04"] = ("Postal/nota_curta.docx", _docx(
+        "Nota", "Laura Henriques", "2012-03-03T10:00:00Z",
+        _p("O serviço postal universal deve manter a densidade de estabelecimentos postais nas zonas rurais.")))
+    d["F05"] = ("Postal/relatorio_postal_2014.docx", _docx(
+        "Relatório", "Paulo Golar", "2014-11-11T10:00:00Z",
+        [("h1", "1. Enquadramento")] + _p(FILLER * 4) + [("h1", "2. Prestador do serviço universal")] + _p(
+            "A qualidade do serviço postal universal é avaliada por indicadores de demora de encaminhamento. "
+            + FILLER * 3) + [("h1", "3. Outros temas")] + _p(FILLER * 4)))
+    d["F06"] = ("Acessibilidade/nota_112.docx", _docx(
+        "Nota", "Mário Florentino", "2019-09-09T10:00:00Z",
+        _p("A acessibilidade do número de emergência 112 para pessoas surdas exige serviços de texto em tempo "
+           "real. " + FILLER * 2)))
+    d["F07"] = ("Correio/radioastronomia.eml", _eml(
+        "Margarida Mendonça <mm@exemplo.invalid>", "Radioastronomia", "Wed, 10 Jul 2024 10:00:00 +0000",
+        "As estações de radioastronomia precisam de zonas de proteção contra emissões nas faixas vizinhas.",
+        "<radio-1@exemplo.invalid>"))
+    d["F08"] = ("Historico/tdt_2009.docx", _docx(
+        "Televisão digital", "Paulo Serra", "2009-02-02T10:00:00Z",
+        _p("A televisão digital terrestre (TDT) substituirá a difusão analógica; o switch-off deve ser "
+           "acompanhado de apoio à população. " + FILLER * 3)))
+    d["F09"] = ("Diversos/faturacao.docx", _docx(
+        "Faturação", "Luís Manica", "2018-08-08T10:00:00Z",
+        _p("A faturação detalhada deve identificar todos os serviços de valor acrescentado. " + FILLER * 2)))
+    d["F10"] = ("Externos/radioastronomia_anonimo.txt",
+                f"{MARK}\n\nA radioastronomia deve ter prioridade absoluta sobre as redes móveis.\n")
+    d["F11"] = ("Arquivo/doc_final.docx", _docx(
+        "Contributos GIN sobre constelações de satélites", "", "2025-03-03T10:00:00Z",
+        _p("As constelações de satélites em órbita baixa exigem coordenação de espectro na UIT. " + FILLER * 3,
+           "Recomendações: acompanhar o programa IRIS². " + FILLER * 2)))
+    d["F12"] = ("Recebidos/guia_acessibilidade.docx", _docx(
+        "Guia", "Ana Exemplo", "2021-01-21T10:00:00Z",
+        [("p", ["Os serviços devem ser utilizáveis por todos. " + FILLER,
+                ("ins", "Paulo Golar", "2021-01-22T10:00:00Z",
+                 " Acrescenta-se a acessibilidade dos tarifários para pessoas com deficiência visual.")])]))
+    return d
+
+
+FINAL_TRUTH = {
+    "registado_antes_da_medicao": "2026-12-03",
+    "queries": {
+        "portabilidade de números": {"relevant": [["F01"], ["F02"]], "forbidden": ["F03"]},
+        "serviço postal universal": {"relevant": [["F04"], ["F05"]], "forbidden": []},
+        "acessibilidade": {"relevant": [["F06"], ["F12"]], "forbidden": []},
+        "radioastronomia": {"relevant": [["F07"]], "forbidden": ["F10"]},
+        "televisão digital terrestre": {"relevant": [["F08"]], "forbidden": []},
+        "constelações de satélites": {"relevant": [["F11"]], "forbidden": []},
+    },
+    "institutional": {"F11": True, "F01": False, "F02": False, "F04": False, "F05": False, "F09": False},
+    "autonomous": {"F11": True, "F09": False, "F02": False, "F12": False},
+}
+
+
 def generate(dest: str | Path, conjunto: str = "afinacao") -> Path:
     root = Path(dest) / ROOT
     if root.exists():
         shutil.rmtree(root)
     files = {}
     docs = {"afinacao": documents, "validacao": validation_documents,
-            "independente": independent_documents, "sem_sigla": nosigla_documents}[conjunto]()
+            "independente": independent_documents, "sem_sigla": nosigla_documents,
+            "final": final_documents}[conjunto]()
     truth_base = {"afinacao": GROUND_TRUTH, "validacao": VALIDATION_TRUTH,
-                  "independente": INDEPENDENT_TRUTH, "sem_sigla": NOSIGLA_TRUTH}[conjunto]
+                  "independente": INDEPENDENT_TRUTH, "sem_sigla": NOSIGLA_TRUTH, "final": FINAL_TRUTH}[conjunto]
     for code, (rel, content) in docs.items():
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)

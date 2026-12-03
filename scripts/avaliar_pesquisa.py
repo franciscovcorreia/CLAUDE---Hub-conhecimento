@@ -164,7 +164,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--dados", default=None, help="pasta com EXEMPLO_Avaliacao e verdade.json")
     ap.add_argument("--saida", default=None)
-    ap.add_argument("--conjunto", default="afinacao", choices=["afinacao", "validacao", "independente", "sem_sigla"])
+    ap.add_argument("--conjunto", default="afinacao", choices=["afinacao", "validacao", "independente", "sem_sigla", "final"])
     a = ap.parse_args(argv)
     if a.dados:
         data = Path(a.dados)
