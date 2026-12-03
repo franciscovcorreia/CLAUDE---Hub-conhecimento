@@ -9,8 +9,8 @@
 3. Confirmar a indexação. O progresso aparece na página Biblioteca; pode continuar a usar a aplicação.
 4. Pesquisar no Painel ou na página Pesquisa.
 
-Para experimentar sem documentos reais: Biblioteca vazia › Painel › Biblioteca › «Criar biblioteca de
-demonstração», ou `python -m knowledge_hub.demo.generate <pasta>`. Os ficheiros de demonstração são fictícios e
+Para experimentar sem documentos reais: **Biblioteca › Biblioteca de demonstração…**, escolher uma pasta e
+confirmar (ou, a partir do código-fonte, `python -m knowledge_hub.demo.generate <pasta>`). Os ficheiros de demonstração são fictícios e
 têm o prefixo `EXEMPLO_`.
 
 ## 2. Painel

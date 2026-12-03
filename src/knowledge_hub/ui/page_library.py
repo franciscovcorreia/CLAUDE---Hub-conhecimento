@@ -44,6 +44,11 @@ class LibraryPage(Page):
         for b in (self.b_add, self.b_remove, self.b_excl, self.b_upd_one, self.b_upd_all, self.b_resume, self.b_cancel):
             bar.addWidget(b)
         bar.addStretch(1)
+        self.b_demo = QPushButton(icon("file"), "  Biblioteca de demonstração…")
+        self.b_demo.setToolTip("Cria uma pasta com documentos fictícios (prefixo EXEMPLO_) e indexa-a. "
+                               "Recomendado para os primeiros testes.")
+        self.b_demo.clicked.connect(lambda: self.ctx.navigate.emit("biblioteca:demo"))
+        bar.addWidget(self.b_demo)
         self.root.addLayout(bar)
 
         prog = QHBoxLayout()

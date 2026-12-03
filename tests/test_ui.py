@@ -139,3 +139,25 @@ def test_paginas_novas_pesquisa_documentos_fichas(app, bench):
     sp.results.setCurrentRow(0)
     assert "Documentos relacionados" in sp.detail.toPlainText()
     w.close()
+
+
+def test_botao_biblioteca_de_demonstracao(app, tmp_path, monkeypatch):
+    """O botão da biblioteca de demonstração cria os documentos fictícios e acrescenta as três pastas."""
+    from knowledge_hub.config import Config
+    from knowledge_hub.ui import main_window as mw
+    from knowledge_hub.ui.common import AppContext
+
+    cfg = Config(tmp_path / "home")
+    ctx = AppContext(cfg)
+    w = mw.MainWindow(ctx)
+    lib = w.pages["biblioteca"]
+    started = []
+    monkeypatch.setattr(mw.QFileDialog, "getExistingDirectory", lambda *a, **k: str(tmp_path / "demo"))
+    monkeypatch.setattr(mw, "ask", lambda *a, **k: True)
+    monkeypatch.setattr(mw, "info", lambda *a, **k: None)
+    monkeypatch.setattr(lib, "start", lambda *a, **k: started.append(True))
+    (tmp_path / "demo").mkdir()
+    lib.b_demo.click()
+    app.processEvents()
+    assert len(ctx.library.folders()) == 3 and started
+    assert (tmp_path / "demo" / "EXEMPLO_Biblioteca").is_dir()
